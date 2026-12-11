@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useStoreSettings } from './StoreConfigContext';
 
 export interface CartAddOn {
   id: string;
@@ -45,9 +46,9 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-const FREE_SHIPPING_THRESHOLD = 2500;
-
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  // Set in Admin → Settings.
+  const FREE_SHIPPING_THRESHOLD = useStoreSettings().freeShippingThreshold;
   const [items, setItems] = useState<CartItemType[]>([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [initialized, setInitialized] = useState(false);

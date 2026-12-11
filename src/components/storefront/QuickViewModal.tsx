@@ -1,169 +1,184 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { X, ShoppingBag, Heart, MessageCircle, Sparkles, Check, Truck } from 'lucide-react';
+import { X, Minus, Plus, BadgePercent } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { useWishlist } from '@/context/WishlistContext';
-import { formatINR } from '@/lib/currency';
+import { useDialog } from '@/hooks/useDialog';
+import { type CatalogProduct, type CatalogVariant, priceFor, productDetailRows, variantLabel } from '@/lib/catalog';
+import { cn } from '@/lib/utils';
+import { offer } from '@/data/storefront';
+import PriceBlock from './PriceBlock';
 
 interface QuickViewModalProps {
-  product: any;
+  product: CatalogProduct;
   onClose: () => void;
 }
 
+/** Product summary in a dialog: gallery, price, offer, options, quantity and Add to cart. */
 export default function QuickViewModal({ product, onClose }: QuickViewModalProps) {
   const { addItem } = useCart();
-  const { isInWishlist, toggleWishlist } = useWishlist();
-  const [selectedAddOns, setSelectedAddOns] = useState<any[]>([]);
-  const [added, setAdded] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [imageIndex, setImageIndex] = useState(0);
+  const [variant, setVariant] = useState<CatalogVariant | null>(product.variants[0] ?? null);
+  const [quantity, setQuantity] = useState(1);
 
-  if (!product) return null;
+  useDialog(true, onClose, dialogRef);
 
-  const primaryImage =
-    product.imageUrl ||
-    product.images?.[0]?.url ||
-    'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80';
+  const price = priceFor(product, variant);
+  const compareAt = product.compareAtPrice != null ? product.compareAtPrice + (variant?.priceDelta || 0) : null;
+  const soldOut = product.stock <= 0;
+  const maxQty = Math.max(1, Math.min(product.stock || 1, 10));
+  const image = product.images[imageIndex] ?? product.images[0];
 
-  const inWish = isInWishlist(product.id);
+  const specs = productDetailRows(product);
 
-  const handleAddToCart = () => {
+  const handleAdd = () => {
     addItem({
       productId: product.id,
       name: product.name,
       slug: product.slug,
-      price: product.price,
-      imageUrl: primaryImage,
+      price,
+      imageUrl: product.image,
       fabric: product.fabric,
-      quantity: 1,
+      variantId: variant?.id ?? null,
+      variantTitle: variant?.size ?? null,
+      size: variant?.size ?? null,
+      quantity,
       stock: product.stock || 10,
-      selectedAddOns,
+      selectedAddOns: [],
     });
-    setAdded(true);
-    setTimeout(() => {
-      setAdded(false);
-      onClose();
-    }, 800);
+    onClose(); // the cart drawer opens on add
   };
 
-  const whatsappMessage = encodeURIComponent(
-    `Vanakkam Dhigaa Fashions! I am inquiring about ${product.name} (Price: ${formatINR(product.price)}). Is this available for order?`
-  );
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+    <div className="fixed inset-0 z-modal flex items-center justify-center p-3 sm:p-6">
+      <div className="absolute inset-0 bg-black/55" onClick={onClose} aria-hidden />
 
-      <div className="relative w-full max-w-3xl bg-[#FAF7F2] dark:bg-[#1B1512] rounded-3xl overflow-hidden shadow-2xl border border-[#B8924A]/40 z-10 animate-in zoom-in-95 duration-200">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quick-view-title"
+        className="relative z-10 grid max-h-[92vh] w-full max-w-4xl grid-cols-1 overflow-y-auto bg-white shadow-2xl dark:bg-rt-bg md:grid-cols-2"
+      >
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-white/80 dark:bg-[#2B211C]/80 backdrop-blur-md flex items-center justify-center text-[#2B211C] dark:text-[#F5EEE2] hover:text-[#B8924A]"
+          className="absolute right-3 top-3 z-20 grid h-9 w-9 place-items-center bg-white/90 text-rt-text hover:text-rt-muted dark:bg-rt-bg/90"
           aria-label="Close"
         >
-          <X className="w-5 h-5" />
+          <X className="h-5 w-5" />
         </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-2">
-          {/* Image */}
-          <div className="relative aspect-[3/4] md:aspect-auto h-72 md:h-full bg-[#F5EEE2]">
-            <Image
-              src={primaryImage}
-              alt={product.name}
-              fill
-              className="object-cover object-top"
-            />
+        {/* Gallery */}
+        <div className="bg-rt-soft">
+          <div className="relative aspect-[3/4]">
+            <Image src={image.url} alt={image.alt} fill sizes="(max-width: 768px) 100vw, 450px" className="object-cover object-top" />
+          </div>
+          {product.images.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto p-2 no-scrollbar">
+              {product.images.map((img, i) => (
+                <button
+                  key={img.url + i}
+                  type="button"
+                  onClick={() => setImageIndex(i)}
+                  aria-label={`Show image ${i + 1}`}
+                  aria-pressed={i === imageIndex}
+                  className={cn('relative h-16 w-12 shrink-0 border', i === imageIndex ? 'border-rt-text' : 'border-transparent opacity-70')}
+                >
+                  <Image src={img.url} alt="" fill sizes="48px" className="object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Details */}
+        <div className="flex flex-col gap-4 p-6 md:p-8">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-rt-text/60">{product.category.name}</p>
+            <h2 id="quick-view-title" className="mt-1 font-serif text-xl md:text-2xl font-semibold text-rt-text">
+              {product.name}
+            </h2>
+            {product.sku && <p className="mt-1 text-xs text-rt-text/50">SKU: {product.sku}</p>}
           </div>
 
-          {/* Details */}
-          <div className="p-6 md:p-8 flex flex-col justify-between space-y-4">
-            <div>
-              <div className="text-xs uppercase tracking-widest text-[#B8924A] font-semibold mb-1">
-                {product.category?.name || product.category || 'Couture Handloom'}
-              </div>
-              <h2 className="font-serif text-xl md:text-2xl font-bold text-[#2B211C] dark:text-[#F5EEE2]">
-                {product.name}
-              </h2>
+          <div>
+            <PriceBlock price={price} compareAtPrice={compareAt} size="lg" />
+            <p className="mt-1 text-xs text-rt-text/60">
+              Tax included.{' '}
+              <Link href="/shipping-and-returns" className="underline underline-offset-2 hover:text-rt-muted">
+                Shipping
+              </Link>{' '}
+              calculated at checkout.
+            </p>
+          </div>
 
-              <div className="flex items-baseline gap-2 mt-2">
-                <span className="font-bold text-xl text-[#2B211C] dark:text-[#F5EEE2]">
-                  {formatINR(product.price)}
-                </span>
-                {product.compareAtPrice && product.compareAtPrice > product.price && (
-                  <span className="text-sm text-gray-400 line-through">
-                    {formatINR(product.compareAtPrice)}
-                  </span>
-                )}
-              </div>
-
-              {product.fabric && (
-                <div className="mt-3 p-2.5 rounded-xl bg-[#F5EEE2] dark:bg-[#231A16] border border-[#B8924A]/20 text-xs">
-                  <span className="font-semibold text-[#6A5446] dark:text-[#E8D5C8]">Fabric: </span>
-                  <span className="text-[#2B211C] dark:text-[#F5EEE2]">{product.fabric}</span>
-                  {product.zariType && (
-                    <div className="mt-1">
-                      <span className="font-semibold text-[#6A5446] dark:text-[#E8D5C8]">Zari: </span>
-                      <span className="text-[#2B211C] dark:text-[#F5EEE2]">{product.zariType}</span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <p className="text-xs text-[#6A5446] dark:text-[#E8D5C8] mt-3 line-clamp-3 leading-relaxed">
-                {product.description}
-              </p>
-
-              <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400 mt-2 font-medium">
-                <Truck className="w-3.5 h-3.5" />
-                <span>Erode Same-Day Delivery / 3-5 Days Pan-India</span>
-              </div>
+          <div className="flex gap-3 border border-dashed border-line bg-rt-soft p-3">
+            <BadgePercent className="h-5 w-5 shrink-0 text-rt-save" aria-hidden />
+            <div className="text-xs">
+              <p className="font-semibold text-rt-text">{offer.title}</p>
+              <p className="mt-0.5 text-rt-text/70">{offer.text}</p>
             </div>
+          </div>
 
-            {/* CTAs */}
-            <div className="space-y-2 pt-4 border-t border-[#B8924A]/20">
-              <button
-                onClick={handleAddToCart}
-                disabled={added}
-                className="w-full py-3 rounded-xl bg-[#2B211C] dark:bg-[#B8924A] text-white dark:text-[#2B211C] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#6A5446] transition-all shadow-md active:scale-95"
-              >
-                {added ? (
-                  <>
-                    <Check className="w-4 h-4" />
-                    <span>Added to Bag!</span>
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>Add to Bag &bull; {formatINR(product.price)}</span>
-                  </>
-                )}
+          {product.variants.length > 1 && (
+            <fieldset>
+              <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-rt-text">
+                {product.variants.some((v) => v.size) ? 'Size' : 'Option'}: <span className="font-normal normal-case">{variant ? variantLabel(variant) : ''}</span>
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {product.variants.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setVariant(v)}
+                    aria-pressed={variant?.id === v.id}
+                    className={cn(
+                      'min-w-[3rem] border px-3 py-2 text-xs transition-colors',
+                      variant?.id === v.id ? 'border-rt-btn bg-rt-btn text-rt-btn-text' : 'border-line text-rt-text hover:border-rt-text'
+                    )}
+                  >
+                    {variantLabel(v)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          <div className="flex items-stretch gap-3">
+            <div className="flex items-center border border-line">
+              <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="grid h-11 w-10 place-items-center text-rt-text" aria-label="Decrease quantity">
+                <Minus className="h-3.5 w-3.5" />
               </button>
-
-              <div className="grid grid-cols-2 gap-2">
-                <a
-                  href={`https://wa.me/919092806555?text=${whatsappMessage}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="py-2.5 px-3 rounded-xl border border-[#25D366] text-[#25D366] hover:bg-[#25D366]/10 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Enquire on WhatsApp</span>
-                </a>
-
-                <Link
-                  href={`/products/${product.slug}`}
-                  onClick={onClose}
-                  className="py-2.5 px-3 rounded-xl border border-[#B8924A]/40 text-[#2B211C] dark:text-[#F5EEE2] hover:bg-[#B8924A]/10 text-xs font-semibold flex items-center justify-center gap-1 transition-colors"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-[#B8924A]" />
-                  <span>Full Details</span>
-                </Link>
-              </div>
+              <span className="w-8 text-center text-sm text-rt-text" aria-live="polite">{quantity}</span>
+              <button type="button" onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))} className="grid h-11 w-10 place-items-center text-rt-text" aria-label="Increase quantity">
+                <Plus className="h-3.5 w-3.5" />
+              </button>
             </div>
+            <button type="button" onClick={handleAdd} disabled={soldOut} className="btn-solid flex-1">
+              {soldOut ? 'Sold out' : 'Add to cart'}
+            </button>
           </div>
+
+          {specs.length > 0 && (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-4 text-xs">
+              {specs.map(([k, v]) => (
+                <React.Fragment key={k}>
+                  <dt className="font-semibold text-rt-text">{k}</dt>
+                  <dd className="text-rt-text/70">{v}</dd>
+                </React.Fragment>
+              ))}
+            </dl>
+          )}
+
+          <Link href={`/products/${product.slug}`} onClick={onClose} className="text-xs font-semibold uppercase tracking-[0.14em] text-rt-text underline underline-offset-4 hover:text-rt-muted">
+            View full details
+          </Link>
         </div>
       </div>
     </div>
   );
 }
-

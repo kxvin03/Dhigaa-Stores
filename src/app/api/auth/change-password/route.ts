@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, hashPassword, verifyPassword } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { rateLimit } from '@/lib/rateLimit';
+import { InputError, inputErrorResponse, readJsonObject } from '@/lib/formInput';
+import { passwordText } from '@/lib/passwordPolicy';
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,13 +12,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { currentPassword, newPassword } = await req.json();
+    // Per account: stops someone with a stolen session from guessing the current password.
+    const limited = await rateLimit(
+      req,
+      'change-password',
+      { limit: 5, windowSec: 900, message: 'Too many attempts. Please wait 15 minutes and try again.' },
+      session.id
+    );
+    if (limited) return limited;
 
-    if (!newPassword || newPassword.length < 6) {
-      return NextResponse.json(
-        { error: 'New password must be at least 6 characters long' },
-        { status: 400 }
-      );
+    const body = await readJsonObject(req);
+    const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+    const newPassword = passwordText(body.newPassword, 'New password');
+    if (newPassword === currentPassword) {
+      throw new InputError('New password must be different from the current one');
     }
 
     const user = await prisma.user.findUnique({
@@ -26,7 +36,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // Verify current password
     const matches = await verifyPassword(currentPassword, user.passwordHash);
     if (!matches) {
       return NextResponse.json(
@@ -35,12 +44,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const newHash = await hashPassword(newPassword);
-
     await prisma.user.update({
       where: { id: user.id },
       data: {
-        passwordHash: newHash,
+        passwordHash: await hashPassword(newPassword),
         mustChangePassword: false,
       },
     });
@@ -49,11 +56,7 @@ export async function POST(req: NextRequest) {
       success: true,
       message: 'Password updated successfully. You now have full access.',
     });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || 'Failed to update password' },
-      { status: 500 }
-    );
+  } catch (error) {
+    return inputErrorResponse(error, 'update your password');
   }
 }
-

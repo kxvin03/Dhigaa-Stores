@@ -1,17 +1,22 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Lock, Mail, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
+import { useAdminAuth } from '@/context/AdminAuthContext';
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, admin, loading } = useAdminAuth();
 
-  const [email, setEmail] = useState('dhigaafashions@gmail.com');
-  const [password, setPassword] = useState('Dhigaa@2026');
+  // Already signed in as an admin: go straight to the console.
+  useEffect(() => {
+    if (!loading && admin) router.replace('/admin');
+  }, [loading, admin, router]);
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -23,7 +28,7 @@ export default function AdminLoginPage() {
     try {
       const res = await login(email, password);
       if (res.success) {
-        router.push('/admin');
+        router.replace('/admin');
       } else {
         setError(res.error || 'Authentication failed');
       }
@@ -92,10 +97,6 @@ export default function AdminLoginPage() {
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#140D0B] border border-[#B8924A]/40 text-sm focus:outline-none focus:border-[#B8924A]"
               />
             </div>
-            <div className="flex justify-between items-center mt-1 text-[11px] text-[#B8924A]/90">
-              <span>Default seed: Dhigaa@2026</span>
-              <span>Requires change on first login</span>
-            </div>
           </div>
 
           <button
@@ -110,7 +111,7 @@ export default function AdminLoginPage() {
 
         <div className="pt-4 border-t border-[#B8924A]/20 flex items-center justify-center gap-2 text-xs text-[#E8D5C8]/60">
           <ShieldCheck className="w-4 h-4 text-[#B8924A]" />
-          <span>256-bit Encrypted Boutique Console &bull; Erode HQ</span>
+          <span>Admin accounts only &bull; customer logins don&apos;t work here</span>
         </div>
       </div>
     </div>

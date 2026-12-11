@@ -1,86 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
+import { CATALOG_TAG } from '@/lib/catalogServer';
 import { prisma } from '@/lib/prisma';
-import { getSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/adminAuth';
+import { PRODUCT_INCLUDE, productErrorResponse, saveProduct } from '@/lib/productInput';
 
-export async function POST(req: NextRequest) {
+export const dynamic = 'force-dynamic';
+
+/** All products (including hidden ones) plus categories, for the admin catalogue. */
+export async function GET() {
+  const auth = await requireAdmin();
+  if ('error' in auth) return auth.error;
+
   try {
-    const session = await getSession();
-    if (!session || (session.role !== 'ADMIN' && session.role !== 'STAFF')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const body = await req.json();
-    const {
-      name,
-      category: categoryName,
-      price,
-      compareAtPrice,
-      stock,
-      fabric,
-      zariType,
-      borderType,
-      occasion,
-      color,
-      colorHex,
-      imageUrl,
-      description,
-    } = body;
-
-    const slug = name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)+/g, '');
-
-    const sku = `DHI-NEW-${Math.floor(1000 + Math.random() * 9000)}`;
-
-    let category = await prisma.category.findFirst({
-      where: { name: categoryName },
-    });
-
-    if (!category) {
-      category = await prisma.category.create({
-        data: {
-          name: categoryName,
-          slug: categoryName.toLowerCase().replace(/\s+/g, '-'),
-        },
-      });
-    }
-
-    const product = await prisma.product.create({
-      data: {
-        name,
-        slug,
-        sku,
-        categoryId: category.id,
-        price: parseFloat(price),
-        compareAtPrice: compareAtPrice ? parseFloat(compareAtPrice) : null,
-        stock: parseInt(stock, 10) || 10,
-        fabric: fabric || 'Pure Silk',
-        zariType,
-        borderType,
-        occasion,
-        color: color || 'Heritage Gold',
-        colorHex: colorHex || '#B8924A',
-        description: description || '',
-        isPublished: true,
-      },
-    });
-
-    if (imageUrl) {
-      await prisma.media.create({
-        data: {
-          productId: product.id,
-          url: imageUrl,
-          mediaType: 'IMAGE',
-          displayOrder: 1,
-        },
-      });
-    }
-
-    return NextResponse.json({ success: true, product });
-  } catch (error: any) {
-    console.error('Error creating product:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const [products, categories] = await Promise.all([
+      prisma.product.findMany({ include: PRODUCT_INCLUDE, orderBy: { createdAt: 'desc' } }),
+      prisma.category.findMany({ orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }] }),
+    ]);
+    return NextResponse.json({ products, categories });
+  } catch (error) {
+    return productErrorResponse(error, 'load products');
   }
 }
 
+export async function POST(req: NextRequest) {
+  const auth = await requireAdmin();
+  if ('error' in auth) return auth.error;
+
+  try {
+    const body = await req.json();
+    const product = await prisma.$transaction((tx) => saveProduct(tx, null, body));
+    revalidateTag(CATALOG_TAG);
+    return NextResponse.json({ success: true, product });
+  } catch (error) {
+    return productErrorResponse(error, 'create the product');
+  }
+}

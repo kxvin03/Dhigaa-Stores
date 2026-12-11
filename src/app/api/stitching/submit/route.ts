@@ -1,49 +1,44 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { rateLimit } from '@/lib/rateLimit';
+import {
+  emailText,
+  inputErrorResponse,
+  numberValue,
+  optText,
+  phoneText,
+  readJsonObject,
+  reqText,
+} from '@/lib/formInput';
+
+/** Body measurement in inches: optional, 0-100. */
+const inches = (value: unknown, label: string) =>
+  numberValue(value, label, { min: 0, max: 100, optional: true });
 
 export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const {
-      customerName,
-      phone,
-      email,
-      garmentType,
-      neckDesign,
-      sleeveType,
-      bust,
-      waist,
-      blouseLength,
-      shoulder,
-      frontNeck,
-      backNeck,
-      sleeveLength,
-      notes,
-    } = body;
+  // 5 requests per hour per IP is far more than a real customer needs.
+  const limited = await rateLimit(req, 'stitching', { limit: 5, windowSec: 3600 });
+  if (limited) return limited;
 
-    if (!customerName || !phone) {
-      return NextResponse.json(
-        { error: 'Customer name and phone number are required' },
-        { status: 400 }
-      );
-    }
+  try {
+    const body = await readJsonObject(req);
 
     const stitchingRequest = await prisma.stitchingRequest.create({
       data: {
-        customerName,
-        phone,
-        email: email || '',
-        garmentType: garmentType || 'BLOUSE',
-        neckDesign,
-        sleeveType,
-        bust: bust ? parseFloat(bust) : null,
-        waist: waist ? parseFloat(waist) : null,
-        blouseLength: blouseLength ? parseFloat(blouseLength) : null,
-        shoulder: shoulder ? parseFloat(shoulder) : null,
-        frontNeck: frontNeck ? parseFloat(frontNeck) : null,
-        backNeck: backNeck ? parseFloat(backNeck) : null,
-        sleeveLength: sleeveLength ? parseFloat(sleeveLength) : null,
-        notes,
+        customerName: reqText(body.customerName, 'Customer name', { max: 100 }),
+        phone: phoneText(body.phone) as string,
+        email: emailText(body.email, 'Email', false) || '',
+        garmentType: optText(body.garmentType, 'Garment type', { max: 40 }) || 'BLOUSE',
+        neckDesign: optText(body.neckDesign, 'Neck design', { max: 100 }),
+        sleeveType: optText(body.sleeveType, 'Sleeve type', { max: 100 }),
+        bust: inches(body.bust, 'Bust'),
+        waist: inches(body.waist, 'Waist'),
+        blouseLength: inches(body.blouseLength, 'Blouse length'),
+        shoulder: inches(body.shoulder, 'Shoulder'),
+        frontNeck: inches(body.frontNeck, 'Front neck'),
+        backNeck: inches(body.backNeck, 'Back neck'),
+        sleeveLength: inches(body.sleeveLength, 'Sleeve length'),
+        notes: optText(body.notes, 'Notes', { max: 1000 }),
         status: 'PENDING',
         priceEstimate: 999.0,
       },
@@ -54,9 +49,8 @@ export async function POST(req: NextRequest) {
       requestId: stitchingRequest.id,
       message: 'Measurements recorded! Our master tailor will review and confirm.',
     });
-  } catch (error: any) {
-    console.error('Stitching submit error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return inputErrorResponse(error, 'save your measurements');
   }
 }
 

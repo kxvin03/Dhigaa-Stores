@@ -42,13 +42,13 @@ export default function LoginPage() {
   return (
     <div className="max-w-md mx-auto px-4 py-16 space-y-6">
       <div className="text-center space-y-3">
-        <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-[#B8924A] bg-[#F5EEE2] mx-auto p-1 shadow">
+        <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-secondary bg-cream mx-auto p-1 shadow">
           <Image src="/assets/logo.png" alt="Dhigaa Logo" fill className="object-cover" />
         </div>
-        <h1 className="font-serif text-2xl md:text-3xl font-bold text-[#2B211C] dark:text-[#F5EEE2]">
+        <h1 className="font-serif text-2xl md:text-3xl font-bold text-espresso dark:text-cream">
           Sign In to Dhigaa
         </h1>
-        <p className="text-xs text-[#6A5446] dark:text-[#E8D5C8]">
+        <p className="text-xs text-primary dark:text-blush">
           Access your privilege loyalty rewards, saved drapes and order tracking.
         </p>
       </div>
@@ -59,37 +59,37 @@ export default function LoginPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="p-6 rounded-3xl glass-card border border-[#B8924A]/30 space-y-4">
+      <form onSubmit={handleSubmit} className="p-6 rounded-3xl glass-card border border-secondary/30 space-y-4">
         <div>
-          <label className="text-xs font-semibold text-[#6A5446] dark:text-[#E8D5C8] block mb-1">
+          <label className="text-xs font-semibold text-primary dark:text-blush block mb-1">
             Email Address
           </label>
           <div className="relative">
-            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B8924A]" />
+            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary" />
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="priya@example.com"
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#1E1714] border border-[#B8924A]/40 text-xs text-[#2B211C] dark:text-[#F5EEE2] focus:outline-none focus:border-[#B8924A]"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#1E1714] border border-secondary/40 text-xs text-espresso dark:text-cream focus:outline-none focus:border-secondary"
             />
           </div>
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-[#6A5446] dark:text-[#E8D5C8] block mb-1">
+          <label className="text-xs font-semibold text-primary dark:text-blush block mb-1">
             Password
           </label>
           <div className="relative">
-            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B8924A]" />
+            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary" />
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#1E1714] border border-[#B8924A]/40 text-xs text-[#2B211C] dark:text-[#F5EEE2] focus:outline-none focus:border-[#B8924A]"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#1E1714] border border-secondary/40 text-xs text-espresso dark:text-cream focus:outline-none focus:border-secondary"
             />
           </div>
         </div>
@@ -97,15 +97,15 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 rounded-xl bg-[#2B211C] dark:bg-[#B8924A] text-white dark:text-[#1B1512] font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-[#6A5446] transition-all shadow-md active:scale-95 disabled:opacity-50"
+          className="w-full py-3 rounded-xl bg-espresso dark:bg-secondary text-white dark:text-[#1B1512] font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-primary transition-all shadow-md active:scale-95 disabled:opacity-50"
         >
           <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
           <ArrowRight className="w-4 h-4" />
         </button>
 
-        <div className="pt-2 text-center text-xs text-[#6A5446] dark:text-[#E8D5C8]">
+        <div className="pt-2 text-center text-xs text-primary dark:text-blush">
           <span>Are you boutique administrator? </span>
-          <Link href="/admin/login" className="text-[#B8924A] font-semibold hover:underline">
+          <Link href="/admin/login" className="text-secondary font-semibold hover:underline">
             Admin Suite Login &rarr;
           </Link>
         </div>

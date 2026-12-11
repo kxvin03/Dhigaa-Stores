@@ -1,65 +1,53 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { DEFAULT_THEME, themeCssVars, type StoreTheme } from '@/lib/storeConfigShared';
 
-export interface ThemeColors {
-  primary: string;
-  secondary: string;
-  cream: string;
-  espresso: string;
-  blush: string;
-  borderRadius: string;
-  fontHeading: string;
-  fontBody: string;
+export interface ThemeState extends StoreTheme {
   isDarkMode: boolean;
 }
 
-const defaultTheme: ThemeColors = {
-  primary: '#6A5446',
-  secondary: '#B8924A',
-  cream: '#F5EEE2',
-  espresso: '#2B211C',
-  blush: '#E8D5C8',
-  borderRadius: '0.75rem',
-  fontHeading: 'Playfair Display',
-  fontBody: 'Inter',
-  isDarkMode: false,
-};
-
 interface ThemeContextType {
-  theme: ThemeColors;
-  updateTheme: (newTheme: Partial<ThemeColors>) => void;
+  theme: ThemeState;
+  /** Live preview only; persist through PATCH /api/admin/store-config. */
+  updateTheme: (newTheme: Partial<StoreTheme>) => void;
   toggleDarkMode: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<ThemeColors>(defaultTheme);
+export function ThemeProvider({
+  initialTheme = DEFAULT_THEME,
+  children,
+}: {
+  initialTheme?: StoreTheme;
+  children: React.ReactNode;
+}) {
+  const [theme, setTheme] = useState<ThemeState>({ ...initialTheme, isDarkMode: false });
+  // The saved theme is already applied server-side (<style> in the root layout);
+  // only write inline variables once someone previews a change, so nothing flashes.
+  const [previewing, setPreviewing] = useState(false);
 
-  // Apply CSS variables to :root
   useEffect(() => {
     const root = document.documentElement;
-
-    root.style.setProperty('--color-primary', theme.primary);
-    root.style.setProperty('--color-secondary', theme.secondary);
-    root.style.setProperty('--color-cream', theme.cream);
-    root.style.setProperty('--color-espresso', theme.espresso);
-    root.style.setProperty('--color-blush', theme.blush);
-    root.style.setProperty('--radius', theme.borderRadius);
+    if (previewing) {
+      const vars = themeCssVars(theme);
+      for (const key of Object.keys(vars)) root.style.setProperty(key, vars[key]);
+    }
 
     if (theme.isDarkMode) {
       root.classList.add('dark');
-      root.style.setProperty('--color-bg', theme.espresso);
-      root.style.setProperty('--color-fg', theme.cream);
+      root.style.setProperty('--color-bg', '#1B1512');
+      root.style.setProperty('--color-fg', '#F5EEE2');
     } else {
       root.classList.remove('dark');
       root.style.setProperty('--color-bg', '#FDFCFA');
       root.style.setProperty('--color-fg', '#2B211C');
     }
-  }, [theme]);
+  }, [theme, previewing]);
 
-  const updateTheme = (newSettings: Partial<ThemeColors>) => {
+  const updateTheme = (newSettings: Partial<StoreTheme>) => {
+    setPreviewing(true);
     setTheme((prev) => ({ ...prev, ...newSettings }));
   };
 
@@ -79,4 +67,3 @@ export function useTheme() {
   if (!context) throw new Error('useTheme must be used within a ThemeProvider');
   return context;
 }
-

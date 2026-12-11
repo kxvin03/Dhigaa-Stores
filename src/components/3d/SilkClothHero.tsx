@@ -203,19 +203,19 @@ export default function SilkClothHero() {
   }, []);
 
   return (
-    <div className="relative w-full h-[620px] md:h-[750px] overflow-hidden bg-gradient-to-b from-[#FAF7F2] via-[#F5EEE2] to-[#FAF7F2] dark:from-[#1B1512] dark:via-[#231A16] dark:to-[#1B1512]">
+    <div className="relative w-full h-[620px] md:h-[750px] overflow-hidden bg-gradient-to-b from-[#FAF7F2] via-cream to-[#FAF7F2] dark:from-[#1B1512] dark:via-[#231A16] dark:to-[#1B1512]">
       {/* 3D WebGL Canvas */}
       {hasWebGL ? (
         <div ref={containerRef} className="absolute inset-0 z-0 pointer-events-auto" />
       ) : (
         /* Lightweight 2D Silk Fallback for low-spec devices */
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#B8924A]/25 via-transparent to-transparent flex items-center justify-center">
-          <div className="w-96 h-96 rounded-full bg-[#B8924A]/10 blur-3xl animate-pulse" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-secondary/25 via-transparent to-transparent flex items-center justify-center">
+          <div className="w-96 h-96 rounded-full bg-secondary/10 blur-3xl animate-pulse" />
         </div>
       )}
 
       {/* Decorative Gold Grain Accent */}
-      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#B8924A]/5 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-secondary/5 to-transparent pointer-events-none" />
     </div>
   );
 }

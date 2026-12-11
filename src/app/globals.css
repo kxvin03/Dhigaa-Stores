@@ -1,27 +1,120 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Jost:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --color-primary: #6A5446;
-  --color-secondary: #B8924A;
-  --color-cream: #F5EEE2;
-  --color-espresso: #2B211C;
-  --color-blush: #E8D5C8;
+  /* Brand theme, as RGB channels so Tailwind opacity modifiers work (bg-secondary/40).
+     Defaults only: the saved theme from Admin → Theme is injected by the root layout. */
+  --theme-primary: 106 84 70;     /* #6A5446 */
+  --theme-secondary: 184 146 74;  /* #B8924A */
+  --theme-cream: 245 238 226;     /* #F5EEE2 */
+  --theme-espresso: 43 33 28;     /* #2B211C */
+  --theme-blush: 232 213 200;     /* #E8D5C8 */
+
+  --color-primary: rgb(var(--theme-primary));
+  --color-secondary: rgb(var(--theme-secondary));
+  --color-cream: rgb(var(--theme-cream));
+  --color-espresso: rgb(var(--theme-espresso));
+  --color-blush: rgb(var(--theme-blush));
   --color-bg: #FAF7F2;
   --color-fg: #2B211C;
   --radius: 0.75rem;
   --font-heading: 'Playfair Display', serif;
-  --font-body: 'Inter', sans-serif;
+  --font-body: 'Jost', 'Inter', sans-serif;
   --font-script: 'Great Vibes', cursive;
+
+  /* ---- Heritage showroom design tokens ---- */
+  /* Surfaces & ink */
+  --surface: #FFFDF9;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: rgb(var(--theme-cream));
+  --ink: #1F1714;
+  --ink-muted: rgb(var(--theme-primary));
+  --ink-soft: #8A7363;
+  --gold: rgb(var(--theme-secondary));
+  --gold-bright: #D9B66F;
+  --crimson: #8B1E2E;
+  --espresso-deep: #241A15;
+  --hairline: rgba(184, 146, 74, 0.35);
+  --hairline-soft: rgba(43, 33, 28, 0.08);
+
+  /* ---- Retail storefront palette (monochrome, after the reference store) ----
+     RGB channels so Tailwind opacity modifiers work, e.g. text-rt-text/60. */
+  --line: 232 232 225;      /* #E8E8E1 borders, dividers, secondary buttons */
+  --rt-text: 0 0 0;         /* #000000 body text, nav links, footer text */
+  --rt-price: 28 29 29;     /* #1C1D1D prices */
+  --rt-btn: 17 17 17;       /* #111111 primary buttons */
+  --rt-btn-hover: 43 43 43; /* #2B2B2B primary button hover */
+  --rt-btn-text: 255 255 255;
+  --rt-announce: 15 15 15;  /* #0F0F0F announcement bar */
+  --rt-badge: 28 29 29;     /* #1C1D1D "Sale" badge */
+  --rt-save: 255 78 78;     /* #FF4E4E "Save X%" */
+  --rt-bubble: 255 79 51;   /* #FF4F33 cart / wishlist count */
+  --rt-muted: 113 113 113;  /* #717171 muted text */
+  --rt-soft: 246 246 246;   /* #F6F6F6 image placeholders, soft panels */
+  --rt-bg: 255 255 255;     /* #FFFFFF page, header and footer */
+
+  /* Type scale */
+  --fs-display: clamp(2.6rem, 6.2vw, 5.9rem);
+  --fs-h2: clamp(2.25rem, 4.8vw, 4.4rem);
+  --fs-eyebrow: 0.72rem;
+
+  /* Layout */
+  --section-y: clamp(4rem, 8vw, 7rem);
+  --content-max: 1440px;
+  --gutter: clamp(16px, 4vw, 56px);
+
+  /* Shape & depth */
+  --radius-card: 1.25rem;
+  --radius-pill: 999px;
+  --shadow-card: 0 24px 48px -24px rgba(43, 33, 28, 0.35);
+  --shadow-float: 0 30px 80px -30px rgba(43, 33, 28, 0.45);
+  --shadow-gold: 0 18px 40px -18px rgba(184, 146, 74, 0.6);
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 160ms;
+  --dur-base: 320ms;
+  --dur-slow: 600ms;
+
+  /* Layers */
+  --z-header: 40;
+  --z-overlay: 60;
+  --z-modal: 70;
+  --z-toast: 80;
 }
 
 .dark {
   --color-bg: #1B1512;
   --color-fg: #F5EEE2;
   --color-espresso: #1B1512;
+
+  --surface: #1B1512;
+  --surface-raised: #241B17;
+  --surface-sunken: #2B211C;
+  --ink: #F5EEE2;
+  --ink-muted: #D8C6B5;
+  --ink-soft: #B8A493;
+  --hairline: rgba(184, 146, 74, 0.4);
+  --hairline-soft: rgba(245, 238, 226, 0.08);
+  --line: 58 58 58;
+  --rt-text: 245 245 245;
+  --rt-price: 245 245 245;
+  --rt-btn: 245 245 245;
+  --rt-btn-hover: 212 212 212;
+  --rt-btn-text: 17 17 17;
+  --rt-announce: 0 0 0;
+  --rt-badge: 28 29 29;
+  --rt-save: 255 120 120;
+  --rt-bubble: 255 79 51;
+  --rt-muted: 160 160 160;
+  --rt-soft: 34 34 34;
+  --rt-bg: 17 17 17;
+  --shadow-card: 0 24px 48px -24px rgba(0, 0, 0, 0.7);
+  --shadow-float: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
 }
 
 * {
@@ -131,9 +224,16 @@ html, body {
   z-index: 1;
 }
 
-/* 44px Mobile Touch Targets Minimum */
-button, a, input, select {
+/* 44px touch targets: inputs everywhere, buttons & links on touch devices.
+   (Previously applied to every link/button on desktop too, which inflated
+   inline links and compact chips.) */
+input, select {
   min-height: 44px;
+}
+@media (pointer: coarse) {
+  button, a {
+    min-height: 44px;
+  }
 }
 
 @media (pointer: coarse) {
@@ -142,3 +242,192 @@ button, a, input, select {
   }
 }
 
+
+/* ================================================================
+   Heritage showroom house style (homepage + shared pieces)
+   ================================================================ */
+
+.headline-gradient {
+  background: linear-gradient(100deg, var(--color-espresso) 0%, var(--crimson) 45%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  /* keep descenders from clipping */
+  padding-bottom: 0.08em;
+}
+.dark .headline-gradient {
+  background: linear-gradient(100deg, #F5EEE2 0%, #E6C687 50%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.section-shell {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Clip horizontal overflow from 3D carousels without breaking position: sticky */
+.overflow-x-clip {
+  overflow-x: clip;
+}
+
+/* Visible, consistent focus ring */
+:where(a, button, [role='button'], [tabindex]):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Marquee tickers */
+@keyframes marquee-x {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@keyframes marquee-y {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -50%, 0); }
+}
+.marquee-track-x {
+  display: flex;
+  width: max-content;
+  animation: marquee-x var(--marquee-duration, 60s) linear infinite;
+  animation-direction: var(--marquee-direction, normal);
+}
+.marquee-track-y {
+  display: flex;
+  flex-direction: column;
+  animation: marquee-y var(--marquee-duration, 50s) linear infinite;
+  animation-direction: var(--marquee-direction, normal);
+}
+.marquee:hover .marquee-track-x,
+.marquee:hover .marquee-track-y {
+  animation-play-state: paused;
+}
+
+/* Edge fades for scrolling columns / rows */
+.fade-mask-y {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+}
+.fade-mask-x {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%);
+}
+
+/* Hide scrollbars on snap rails but keep them scrollable */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Chrome clothes rail */
+.chrome-rod {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f4f4f4 0%, #c9c9c9 35%, #8f8f8f 60%, #d6d6d6 100%);
+  box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.45);
+}
+.chrome-cap {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #c4c4c4 45%, #7d7d7d 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track-x,
+  .marquee-track-y {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---- Retail storefront components ---- */
+@layer components {
+  .btn-solid {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 text-xs font-bold uppercase tracking-[0.18em]
+      bg-rt-btn text-rt-btn-text transition-colors duration-200 hover:bg-rt-btn-hover
+      disabled:bg-rt-soft disabled:text-rt-muted disabled:cursor-not-allowed;
+  }
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 text-xs font-bold uppercase tracking-[0.18em]
+      border border-line text-rt-text bg-transparent transition-colors duration-200 hover:border-rt-text
+      disabled:bg-rt-soft disabled:text-rt-muted disabled:cursor-not-allowed;
+  }
+  .retail-container {
+    @apply mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10;
+  }
+  .section-title {
+    @apply font-serif text-2xl sm:text-3xl font-semibold text-rt-text tracking-tight;
+  }
+}
+
+/* ---- Dhigaa AI assistant ---- */
+@keyframes dai-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes dai-halo {
+  0% { transform: scale(1); opacity: 0.55; }
+  70%, 100% { transform: scale(1.55); opacity: 0; }
+}
+@keyframes dai-twinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  50% { transform: scale(0.72) rotate(45deg); opacity: 0.75; }
+}
+@keyframes dai-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes dai-dot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+  40% { transform: translateY(-3px); opacity: 1; }
+}
+.dai-ring {
+  background: conic-gradient(from 0deg, #f6e2a8, #b8924a, #8a6a2e, #a3283c, #d4ae62, #f6e2a8);
+  animation: dai-spin 6s linear infinite;
+}
+.dai-halo {
+  animation: dai-halo 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.dai-twinkle {
+  animation: dai-twinkle 2.4s ease-in-out infinite;
+}
+.dai-twinkle-slow {
+  animation: dai-twinkle 3.6s ease-in-out infinite 0.8s;
+}
+@keyframes dai-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.12); }
+}
+.dai-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dai-blink 4.2s ease-in-out infinite 1.2s;
+}
+.dai-pop {
+  animation: dai-pop 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.dai-typing span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  animation: dai-dot 1.1s ease-in-out infinite;
+}
+.dai-typing span:nth-child(2) { animation-delay: 0.15s; }
+.dai-typing span:nth-child(3) { animation-delay: 0.3s; }
+.dai-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+.dai-scroll::-webkit-scrollbar-thumb { background: rgba(184, 146, 74, 0.35); border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) {
+  .dai-ring, .dai-halo, .dai-twinkle, .dai-twinkle-slow, .dai-blink, .dai-pop, .dai-typing span {
+    animation: none !important;
+  }
+}

@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
+import { CATALOG_TAG } from '@/lib/catalogServer';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/adminAuth';
 import fs from 'fs';
 import path from 'path';
 import Papa from 'papaparse';
 
-export async function POST(req: NextRequest) {
+export async function POST(_req: NextRequest) {
+  const auth = await requireAdmin();
+  if ('error' in auth) return auth.error;
+
   try {
     const csvPath = path.join(process.cwd(), 'public', 'assets', 'products.csv');
     if (!fs.existsSync(csvPath)) {
@@ -96,10 +102,11 @@ export async function POST(req: NextRequest) {
       count++;
     }
 
+    revalidateTag(CATALOG_TAG);
     return NextResponse.json({ success: true, count });
   } catch (error: any) {
     console.error('CSV import error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Bulk import failed. Check the CSV and try again.' }, { status: 500 });
   }
 }
 

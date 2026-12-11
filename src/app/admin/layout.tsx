@@ -21,16 +21,36 @@ import {
   X,
   AlertTriangle,
   KeyRound,
-  ShieldCheck,
+  ShieldAlert,
   Search,
+  SlidersHorizontal,
+  Rows3,
+  UserCog,
 } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
+import { AdminAuthProvider, useAdminAuth } from '@/context/AdminAuthContext';
+
+/** Pages only the store Owner may open; Staff see a notice instead. */
+const OWNER_ONLY = ['/admin/admins', '/admin/settings', '/admin/theme-editor'];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <AdminAuthProvider>
+      <AdminShell>{children}</AdminShell>
+    </AdminAuthProvider>
+  );
+}
+
+function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading, logout, refreshUser } = useAuth();
+  const { admin: user, loading, logout, refresh: refreshUser, isOwner } = useAdminAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const isLoginPage = pathname === '/admin/login';
+
+  // Signed out (or session expired / account deactivated): back to the admin login.
+  useEffect(() => {
+    if (!loading && !user && !isLoginPage) router.replace('/admin/login');
+  }, [loading, user, isLoginPage, router]);
 
   // Forced password change modal state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -56,6 +76,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const navItems = [
     { label: 'Dashboard', href: '/admin', icon: LayoutDashboard },
     { label: 'Products & Stock', href: '/admin/products', icon: Package },
+    { label: 'Parameters & Badges', href: '/admin/parameters', icon: SlidersHorizontal },
+    { label: 'Homepage Rows', href: '/admin/collections', icon: Rows3 },
     { label: 'Orders & Invoices', href: '/admin/orders', icon: ShoppingBag },
     { label: 'Visual CMS Builder', href: '/admin/cms', icon: Layers },
     { label: 'Theme & 3D Editor', href: '/admin/theme-editor', icon: Palette },
@@ -63,7 +85,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { label: 'Patrons & Loyalty', href: '/admin/customers', icon: Users },
     { label: 'Marketing & Coupons', href: '/admin/marketing', icon: Tag },
     { label: 'Store Settings', href: '/admin/settings', icon: Settings },
-  ];
+    { label: 'Admins & Access', href: '/admin/admins', icon: UserCog },
+  ].filter((item) => isOwner || !OWNER_ONLY.includes(item.href));
+  const blocked = !isOwner && OWNER_ONLY.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,14 +98,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       setPwdError('New passwords do not match');
       return;
     }
-    if (newPassword.length < 6) {
-      setPwdError('Password must be at least 6 characters');
+    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      setPwdError('Password must be at least 8 characters and include a letter and a number');
       return;
     }
 
     setIsChangingPwd(true);
     try {
-      const res = await fetch('/api/auth/change-password', {
+      const res = await fetch('/api/admin/auth/change-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ currentPassword, newPassword }),
@@ -116,9 +140,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   // Allow login page without layout wrapper
-  if (pathname === '/admin/login') {
+  if (isLoginPage) {
     return <>{children}</>;
   }
+  // Redirecting to the login page (see the effect above).
+  if (!user) return null;
 
   return (
     <div className="min-h-screen bg-[#16100D] text-[#F5EEE2] flex flex-col md:flex-row antialiased">
@@ -156,7 +182,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   type="password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="e.g. Dhigaa@2026"
+                  placeholder="Current password"
                   required
                   className="w-full mt-1 px-3 py-2 rounded-lg bg-[#1B1512] border border-[#B8924A]/40 text-sm focus:outline-none focus:border-[#B8924A]"
                 />
@@ -168,7 +194,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Min 6 characters"
+                  placeholder="Min 8 characters, a letter and a number"
                   required
                   className="w-full mt-1 px-3 py-2 rounded-lg bg-[#1B1512] border border-[#B8924A]/40 text-sm focus:outline-none focus:border-[#B8924A]"
                 />
@@ -179,7 +205,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <input
                   type="password"
                   value={confirmPassword}
-                  onChange={(e) => setCurrentPassword ? setConfirmPassword(e.target.value) : null}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter new password"
                   required
                   className="w-full mt-1 px-3 py-2 rounded-lg bg-[#1B1512] border border-[#B8924A]/40 text-sm focus:outline-none focus:border-[#B8924A]"
@@ -279,10 +305,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="flex items-center justify-between pt-1">
             <div className="flex flex-col">
               <span className="text-xs font-semibold text-white truncate max-w-[120px]">
-                {user?.name || 'Administrator'}
+                {user.name}
               </span>
               <span className="text-[10px] text-[#B8924A] uppercase tracking-wider">
-                {user?.role || 'ADMIN'}
+                {user.role === 'OWNER' ? 'Owner' : 'Staff'}
               </span>
             </div>
 
@@ -324,7 +350,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </header>
 
         {/* Page Content Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+          {blocked ? (
+            <div className="max-w-md mx-auto mt-16 p-6 rounded-2xl bg-[#1E1714] border border-[#B8924A]/30 text-center space-y-2">
+              <ShieldAlert className="w-8 h-8 mx-auto text-[#B8924A]" />
+              <h2 className="font-serif text-lg font-bold text-white">Owner access only</h2>
+              <p className="text-xs text-[#E8D5C8]/70">
+                This page can only be opened by the store owner. Ask an owner if you need a change here.
+              </p>
+            </div>
+          ) : (
+            children
+          )}
+        </main>
       </div>
     </div>
   );

@@ -1,10 +1,22 @@
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const Papa = require('papaparse');
 
 const prisma = new PrismaClient();
+
+/**
+ * Seed account passwords come from the environment. If one isn't set, a random
+ * password is generated and printed once, so no shared default ever reaches a
+ * real database. Admin and staff must change theirs on first login.
+ */
+function seedPassword(envName) {
+  const fromEnv = process.env[envName];
+  if (fromEnv) return { password: fromEnv, generated: false };
+  return { password: crypto.randomBytes(9).toString('base64url') + '7a', generated: true };
+}
 
 async function main() {
   console.log('--- Seeding Dhigaa Fashions Boutique Database ---');
@@ -58,44 +70,47 @@ async function main() {
     });
   }
 
-  // 3. Admin Account (mustChangePassword: true on first login)
-  const adminPasswordHash = await bcrypt.hash('Dhigaa@2026', 10);
-  const adminUser = await prisma.user.upsert({
+  // 3. Admin accounts live in AdminUser (separate from customers) and must
+  //    change their password on first sign-in at /admin/login.
+  const adminPw = seedPassword('SEED_ADMIN_PASSWORD');
+  await prisma.adminUser.upsert({
     where: { email: 'dhigaafashions@gmail.com' },
-    update: {
-      role: 'ADMIN',
-    },
+    update: { role: 'OWNER' },
     create: {
       email: 'dhigaafashions@gmail.com',
-      passwordHash: adminPasswordHash,
+      passwordHash: await bcrypt.hash(adminPw.password, 10),
       name: 'Dhigaa Fashions Creative Director',
-      phone: '+91 9092806555',
-      role: 'ADMIN',
+      role: 'OWNER',
       mustChangePassword: true,
-      loyaltyTier: 'PLATINUM',
-      loyaltyPoints: 10000,
     },
   });
-  console.log('-> Admin seeded: dhigaafashions@gmail.com (Password: Dhigaa@2026, Must Change: true)');
+  console.log(
+    adminPw.generated
+      ? `-> Owner seeded: dhigaafashions@gmail.com (temporary password: ${adminPw.password} — shown once, must change on first login)`
+      : '-> Owner seeded: dhigaafashions@gmail.com (password from SEED_ADMIN_PASSWORD, must change on first login)'
+  );
 
   // 4. Staff Account
-  const staffPasswordHash = await bcrypt.hash('Staff@123', 10);
-  await prisma.user.upsert({
+  const staffPw = seedPassword('SEED_STAFF_PASSWORD');
+  await prisma.adminUser.upsert({
     where: { email: 'staff@dhigaafashions.com' },
     update: {},
     create: {
       email: 'staff@dhigaafashions.com',
-      passwordHash: staffPasswordHash,
+      passwordHash: await bcrypt.hash(staffPw.password, 10),
       name: 'Meena Sundaram (Master Tailor & Stylist)',
-      phone: '+91 98400 99887',
       role: 'STAFF',
-      loyaltyTier: 'GOLD',
-      loyaltyPoints: 2500,
+      mustChangePassword: true,
     },
   });
 
-  // 5. Customer Account
-  const customerPasswordHash = await bcrypt.hash('Customer@123', 10);
+  if (staffPw.generated) {
+    console.log(`-> Staff seeded: staff@dhigaafashions.com (temporary password: ${staffPw.password} — shown once)`);
+  }
+
+  // 5. Customer Account (demo data)
+  const customerPw = seedPassword('SEED_DEMO_CUSTOMER_PASSWORD');
+  const customerPasswordHash = await bcrypt.hash(customerPw.password, 10);
   const customerUser = await prisma.user.upsert({
     where: { email: 'priya@example.com' },
     update: {},
@@ -510,6 +525,15 @@ async function main() {
       },
     ],
   });
+
+  // Built-in product parameters and the original homepage rows (admin console).
+  const upgrade = require('./upgrade-admin-console');
+  try {
+    await upgrade.ensureBuiltInAttributes();
+    await upgrade.ensureDefaultCollections();
+  } finally {
+    await upgrade.prisma.$disconnect();
+  }
 
   console.log('--- Database Seeding Completed Successfully ---');
 }

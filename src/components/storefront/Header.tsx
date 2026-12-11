@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   ShoppingBag,
   Heart,
@@ -11,493 +11,703 @@ import {
   User as UserIcon,
   Menu,
   X,
-  Sparkles,
-  Scissors,
-  Video,
-  MapPin,
   ChevronDown,
   Moon,
   Sun,
-  ShieldCheck,
+  Instagram,
+  MessageCircle,
+  Sparkles,
 } from 'lucide-react';
+import { openAssistant } from '@/lib/assistant/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import { useDialog } from '@/hooks/useDialog';
+import { cn } from '@/lib/utils';
 import AnnouncementBar from './AnnouncementBar';
+import { useStoreSettings } from '@/context/StoreConfigContext';
+import { whatsappUrl } from '@/lib/storeConfigShared';
+import { NAV_ITEMS, menuType, megaColumns, type NavItem, type NavLink } from '@/data/navigation';
+import { socialLinks } from '@/data/storefront';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 
+/** Header icon weight: thin line icons, as on the reference design. */
+const ICON = {
+  strokeWidth: 1.25,
+  className: 'w-[22px] h-[22px] lg:w-6 lg:h-6',
+} as const;
+
+/** Panel open/close motion shared by the dropdown and the mega menu. */
+const panelMotion = (open: boolean) =>
+  cn(
+    'transition-[opacity,transform,visibility] duration-200 ease-out motion-reduce:transition-none',
+    open ? 'visible opacity-100 translate-y-0' : 'invisible opacity-0 -translate-y-1.5 pointer-events-none'
+  );
+
+/** True when `href`'s path matches the current page (query strings ignored). */
+function isActive(pathname: string, href: string) {
+  const path = href.split('?')[0];
+  return path !== '/' && (pathname === path || pathname.startsWith(`${path}/`));
+}
+
+/**
+ * Retail header (site-wide): promo bar, then a sticky white bar with search on the
+ * left, the logo in the centre and account / wishlist / bag on the right, and a
+ * mega-menu row underneath on desktop. Menu data: src/data/navigation.ts.
+ */
 export default function Header() {
-  const pathname = usePathname();
+  const storeSettings = useStoreSettings();
+  const pathname = usePathname() || '/';
+  const router = useRouter();
   const { totalItemsCount, openDrawer } = useCart();
   const { wishlist } = useWishlist();
   const { user } = useAuth();
   const { theme, toggleDarkMode } = useTheme();
 
-  const [isScrolled, setIsScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [openMenu, setOpenMenu] = useState<number | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [servicesDropdown, setServicesDropdown] = useState(false);
+  const [mobileExpanded, setMobileExpanded] = useState<number | null>(null);
+  const [mobileGroup, setMobileGroup] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const navRef = useRef<HTMLElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>();
+  const openTimer = useRef<ReturnType<typeof setTimeout>>();
+  const openMenuRef = useRef(openMenu);
+  openMenuRef.current = openMenu;
 
-  // Handle scroll detection for glassmorphism elevation
+  // Touch-only screens (iPad landscape, tablets ≥1024px) have no hover: the first tap
+  // on a menu item opens its panel instead of following the link.
+  const touchOnly = useMediaQuery('(hover: none)');
+
+  useDialog(mobileMenuOpen, () => setMobileMenuOpen(false), drawerRef, menuButtonRef);
+
+  useEffect(
+    () => () => {
+      clearTimeout(closeTimer.current);
+      clearTimeout(openTimer.current);
+    },
+    []
+  );
+
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Do not render consumer header if inside admin dashboard
-  if (pathname.startsWith('/admin')) {
-    return null;
-  }
+  // Close everything on navigation.
+  useEffect(() => {
+    setOpenMenu(null);
+    setMobileMenuOpen(false);
+    setSearchOpen(false);
+  }, [pathname]);
+
+  // Mega menu: Escape closes and returns focus to its toggle; a click outside closes.
+  useEffect(() => {
+    if (openMenu === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const index = openMenu;
+      setOpenMenu(null);
+      navRef.current?.querySelector<HTMLButtonElement>(`[data-menu-toggle="${index}"]`)?.focus();
+    };
+    const onDown = (e: PointerEvent) => {
+      if (!navRef.current?.contains(e.target as Node)) setOpenMenu(null);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onDown);
+    };
+  }, [openMenu]);
+
+  if (pathname.startsWith('/admin')) return null;
+
+  /** Hover intent: a short delay before the first menu opens; switching between open menus is instant. */
+  const hoverOpen = (i: number | null) => {
+    if (touchOnly) return;
+    // A plain link closes with the usual delay, so moving diagonally across one into the open panel keeps it open.
+    if (i === null) return hoverClose();
+    clearTimeout(closeTimer.current);
+    clearTimeout(openTimer.current);
+    if (openMenuRef.current !== null) setOpenMenu(i);
+    else openTimer.current = setTimeout(() => setOpenMenu(i), 80);
+  };
+  const keepOpen = () => {
+    if (!touchOnly) clearTimeout(closeTimer.current);
+  };
+  const hoverClose = () => {
+    if (touchOnly) return;
+    clearTimeout(openTimer.current);
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setOpenMenu(null), 150);
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      window.location.href = `/shop?search=${encodeURIComponent(searchQuery.trim())}`;
+    const q = searchQuery.trim();
+    if (q) {
+      router.push(`/shop?search=${encodeURIComponent(q)}`);
       setSearchOpen(false);
     }
   };
+
+  const accountHref = user ? (user.role === 'ADMIN' ? '/admin' : '/account') : '/login';
+  const iconBtn =
+    'relative grid place-items-center w-10 h-10 lg:w-11 lg:h-11 text-rt-text hover:text-rt-muted transition-colors duration-fast';
+  const badge =
+    'absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-rt-bubble text-white text-[10px] font-bold grid place-items-center';
 
   return (
     <>
       <AnnouncementBar />
 
       <header
-        className={`sticky top-0 z-40 transition-all duration-300 ${
-          isScrolled
-            ? 'glass-panel shadow-luxury py-2'
-            : 'bg-[#FAF7F2]/90 dark:bg-[#1B1512]/90 backdrop-blur-md py-3'
-        } border-b border-[#B8924A]/20`}
+        className={cn(
+          'sticky top-0 z-header bg-white/95 dark:bg-rt-bg/95 backdrop-blur border-b border-line transition-shadow duration-base',
+          scrolled && 'shadow-[0_6px_20px_-12px_rgba(43,33,28,0.35)]'
+        )}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-          {/* Mobile Menu Button */}
-          <div className="flex items-center lg:hidden gap-2">
+        {/* Row 1: search · logo · actions */}
+        <div className="retail-container grid grid-cols-[1fr_auto_1fr] items-center h-16 lg:h-20">
+          <div className="flex items-center gap-1 -ml-2">
             <button
+              ref={menuButtonRef}
+              type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="p-2 text-[#2B211C] dark:text-[#F5EEE2] hover:text-[#B8924A] transition-colors"
-              aria-label="Open Menu"
+              className={cn(iconBtn, 'lg:hidden')}
+              aria-label="Open menu"
+              aria-expanded={mobileMenuOpen}
             >
-              <Menu className="w-6 h-6" />
+              <Menu {...ICON} />
             </button>
             <button
-              onClick={() => setSearchOpen(!searchOpen)}
-              className="p-2 text-[#2B211C] dark:text-[#F5EEE2] hover:text-[#B8924A] transition-colors"
+              type="button"
+              onClick={() => setSearchOpen((v) => !v)}
+              className={iconBtn}
               aria-label="Search"
+              aria-expanded={searchOpen}
             >
-              <Search className="w-5 h-5" />
+              <Search {...ICON} />
             </button>
           </div>
 
-          {/* Brand Logo & Wordmark */}
-          <Link href="/" className="flex items-center gap-3 group text-center lg:text-left">
-            <div className="relative w-12 h-12 md:w-14 md:h-14 overflow-hidden rounded-full border border-[#B8924A]/40 p-0.5 bg-[#F5EEE2] shadow-sm transition-transform duration-300 group-hover:scale-105">
-              <Image
-                src="/assets/logo.png"
-                alt="Dhigaa Fashions Logo"
-                fill
-                className="object-cover rounded-full"
-                priority
-              />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-serif text-xl md:text-2xl font-bold tracking-wider text-[#2B211C] dark:text-[#F5EEE2] group-hover:text-[#B8924A] transition-colors">
-                DHIGAA <span className="font-light italic text-[#B8924A]">Fashions</span>
+          <Link href="/" className="flex items-center gap-2 sm:gap-3" aria-label="Dhigaa Fashions, home">
+            {/* The round mark is dropped on very narrow phones (<360px) so the row never overflows. */}
+            <span className="relative hidden min-[360px]:block w-9 h-9 sm:w-10 sm:h-10 lg:w-12 lg:h-12 overflow-hidden rounded-full border border-line bg-rt-soft">
+              <Image src="/assets/logo.png" alt="" fill sizes="48px" className="object-cover" priority />
+            </span>
+            <span className="flex flex-col leading-none">
+              <span className="font-serif text-lg sm:text-xl lg:text-2xl font-bold tracking-[0.16em] sm:tracking-[0.2em] text-rt-text">
+                DHIGAA
               </span>
-              <span className="text-[10px] md:text-[11px] tracking-widest text-[#6A5446] dark:text-[#E8D5C8] font-light -mt-1 hidden sm:block">
-                where every thread has a story
+              <span className="mt-1 text-[9px] uppercase tracking-[0.3em] sm:tracking-[0.34em] text-rt-muted">
+                Fashions · Erode
               </span>
-            </div>
+            </span>
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center space-x-7 text-sm font-medium tracking-wide">
-            <Link
-              href="/shop"
-              className={`hover:text-[#B8924A] transition-colors ${
-                pathname === '/shop' ? 'text-[#B8924A] font-semibold' : 'text-[#2B211C] dark:text-[#F5EEE2]'
-              }`}
-            >
-              All Creations
-            </Link>
-            <Link
-              href="/collections/sarees"
-              className="text-[#2B211C] dark:text-[#F5EEE2] hover:text-[#B8924A] transition-colors"
-            >
-              Sarees
-            </Link>
-            <Link
-              href="/collections/bridal-wear"
-              className="text-[#2B211C] dark:text-[#F5EEE2] hover:text-[#B8924A] transition-colors flex items-center gap-1"
-            >
-              <span>Bridal Trousseau</span>
-              <span className="text-[10px] bg-[#B8924A]/20 text-[#B8924A] px-1.5 py-0.5 rounded-full font-serif font-bold">
-                Royal
-              </span>
-            </Link>
-            <Link
-              href="/collections/salwar-suits"
-              className="text-[#2B211C] dark:text-[#F5EEE2] hover:text-[#B8924A] transition-colors"
-            >
-              Salwars
-            </Link>
-            <Link
-              href="/collections/kurtis"
-              className="text-[#2B211C] dark:text-[#F5EEE2] hover:text-[#B8924A] transition-colors"
-            >
-              Kurtis
-            </Link>
-            <Link
-              href="/collections/kids-pattu-pavadai"
-              className="text-[#2B211C] dark:text-[#F5EEE2] hover:text-[#B8924A] transition-colors"
-            >
-              Pattu Pavadai
-            </Link>
-
-            {/* Bespoke Services Mega Dropdown */}
-            <div
-              className="relative"
-              onMouseEnter={() => setServicesDropdown(true)}
-              onMouseLeave={() => setServicesDropdown(false)}
-            >
+          <div className="flex items-center justify-end gap-0.5 -mr-2">
+            {storeSettings.assistantEnabled !== false && (
               <button
-                className="flex items-center gap-1 text-[#2B211C] dark:text-[#F5EEE2] hover:text-[#B8924A] transition-colors py-2"
-                aria-expanded={servicesDropdown}
+                type="button"
+                onClick={() => openAssistant()}
+                className="group relative hidden sm:inline-flex items-center gap-1.5 h-9 mr-1 pl-2.5 pr-3 rounded-full border border-secondary/60 bg-gradient-to-r from-secondary/15 to-transparent text-[11px] font-bold uppercase tracking-[0.12em] text-rt-text hover:border-secondary hover:from-secondary/25 transition-colors"
+                aria-label="Ask Dhigaa AI, the AI shopping assistant"
               >
-                <span>Bespoke Atelier</span>
-                <ChevronDown className="w-3.5 h-3.5 transition-transform duration-200" />
+                <Sparkles className="w-4 h-4 text-secondary group-hover:rotate-12 transition-transform" aria-hidden />
+                Ask AI
               </button>
-
-              {servicesDropdown && (
-                <div className="absolute top-full -left-12 w-64 glass-card shadow-luxury rounded-xl p-3 border border-[#B8924A]/30 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                  <div className="flex flex-col space-y-1">
-                    <Link
-                      href="/custom-stitching"
-                      onClick={() => setServicesDropdown(false)}
-                      className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-[#B8924A]/10 text-xs text-[#2B211C] dark:text-[#F5EEE2] transition-colors"
-                    >
-                      <Scissors className="w-4 h-4 text-[#B8924A] mt-0.5 shrink-0" />
-                      <div>
-                        <div className="font-semibold">Custom Blouse Stitching</div>
-                        <div className="text-[10px] text-[#6A5446] dark:text-[#E8D5C8]">
-                          Precision measurements & master tailor crafting
-                        </div>
-                      </div>
-                    </Link>
-
-                    <Link
-                      href="/bridal-booking"
-                      onClick={() => setServicesDropdown(false)}
-                      className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-[#B8924A]/10 text-xs text-[#2B211C] dark:text-[#F5EEE2] transition-colors"
-                    >
-                      <Sparkles className="w-4 h-4 text-[#B8924A] mt-0.5 shrink-0" />
-                      <div>
-                        <div className="font-semibold">Bridal Consultation</div>
-                        <div className="text-[10px] text-[#6A5446] dark:text-[#E8D5C8]">
-                          Private styling appointment for brides & families
-                        </div>
-                      </div>
-                    </Link>
-
-                    <Link
-                      href="/live-video-shopping"
-                      onClick={() => setServicesDropdown(false)}
-                      className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-[#B8924A]/10 text-xs text-[#2B211C] dark:text-[#F5EEE2] transition-colors"
-                    >
-                      <Video className="w-4 h-4 text-[#B8924A] mt-0.5 shrink-0" />
-                      <div>
-                        <div className="font-semibold">Live Video Shopping</div>
-                        <div className="text-[10px] text-[#6A5446] dark:text-[#E8D5C8]">
-                          Inspect sarees live from Erode store via WhatsApp
-                        </div>
-                      </div>
-                    </Link>
-
-                    <Link
-                      href="/home-trial"
-                      onClick={() => setServicesDropdown(false)}
-                      className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-[#B8924A]/10 text-xs text-[#2B211C] dark:text-[#F5EEE2] transition-colors"
-                    >
-                      <MapPin className="w-4 h-4 text-[#B8924A] mt-0.5 shrink-0" />
-                      <div>
-                        <div className="font-semibold">Doorstep Home Trial (Erode)</div>
-                        <div className="text-[10px] text-[#6A5446] dark:text-[#E8D5C8]">
-                          Try selections in the comfort of your home
-                        </div>
-                      </div>
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <Link
-              href="/visit-store"
-              className="text-[#6A5446] dark:text-[#E8D5C8] hover:text-[#B8924A] transition-colors flex items-center gap-1 text-xs uppercase tracking-widest font-semibold"
-            >
-              <MapPin className="w-3.5 h-3.5 text-[#B8924A]" />
-              <span>Visit Erode</span>
-            </Link>
-          </nav>
-
-          {/* Action Icons (Search, Dark Mode, Wishlist, Account, Cart) */}
-          <div className="flex items-center space-x-2 md:space-x-4">
-            {/* Desktop Search Trigger */}
+            )}
+            {storeSettings.assistantEnabled !== false && (
+              <button
+                type="button"
+                onClick={() => openAssistant()}
+                className={cn(iconBtn, 'sm:hidden')}
+                aria-label="Ask Dhigaa AI, the AI shopping assistant"
+              >
+                <Sparkles strokeWidth={1.5} className="w-[22px] h-[22px] text-secondary" />
+              </button>
+            )}
             <button
-              onClick={() => setSearchOpen(!searchOpen)}
-              className="hidden lg:flex items-center justify-center w-10 h-10 rounded-full hover:bg-[#B8924A]/10 text-[#2B211C] dark:text-[#F5EEE2] transition-colors"
-              aria-label="Search Collection"
-            >
-              <Search className="w-4 h-4" />
-            </button>
-
-            {/* Dark Mode Toggle */}
-            <button
+              type="button"
               onClick={toggleDarkMode}
-              className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-[#B8924A]/10 text-[#2B211C] dark:text-[#F5EEE2] transition-colors"
-              aria-label="Toggle Theme"
+              className={cn(iconBtn, 'hidden md:grid')}
+              aria-label={theme.isDarkMode ? 'Switch to light theme' : 'Switch to dark theme'}
             >
-              {theme.isDarkMode ? <Sun className="w-4 h-4 text-[#B8924A]" /> : <Moon className="w-4 h-4" />}
+              {theme.isDarkMode ? <Sun {...ICON} /> : <Moon {...ICON} />}
             </button>
-
-            {/* Wishlist Link */}
+            <Link
+              href={accountHref}
+              className={cn(iconBtn, 'hidden md:grid')}
+              aria-label={user ? `Account: ${user.name}` : 'Log in'}
+            >
+              <UserIcon {...ICON} />
+            </Link>
             <Link
               href="/wishlist"
-              className="relative flex items-center justify-center w-10 h-10 rounded-full hover:bg-[#B8924A]/10 text-[#2B211C] dark:text-[#F5EEE2] transition-colors"
-              aria-label="Wishlist"
+              className={iconBtn}
+              aria-label={`Wishlist${wishlist.length ? `, ${wishlist.length} saved` : ''}`}
             >
-              <Heart className="w-5 h-5" />
-              {wishlist.length > 0 && (
-                <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#B8924A] text-white text-[10px] font-bold flex items-center justify-center shadow">
-                  {wishlist.length}
-                </span>
-              )}
+              <Heart {...ICON} />
+              {wishlist.length > 0 && <span className={badge}>{wishlist.length}</span>}
             </Link>
-
-            {/* User Account / Admin Switch */}
-            {user ? (
-              <div className="relative group">
-                <Link
-                  href={user.role === 'ADMIN' ? '/admin' : '/account'}
-                  className="flex items-center gap-1.5 py-1 px-2.5 rounded-full border border-[#B8924A]/30 text-xs font-medium text-[#2B211C] dark:text-[#F5EEE2] hover:border-[#B8924A] transition-colors"
-                >
-                  <UserIcon className="w-4 h-4 text-[#B8924A]" />
-                  <span className="hidden md:inline max-w-[80px] truncate">{user.name.split(' ')[0]}</span>
-                  {user.role === 'ADMIN' && (
-                    <span className="bg-[#6A5446] text-[#F5EEE2] text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ml-1">
-                      Admin
-                    </span>
-                  )}
-                </Link>
-              </div>
-            ) : (
-              <Link
-                href="/login"
-                className="hidden sm:flex items-center gap-1 py-1.5 px-3 rounded-full border border-[#B8924A]/40 text-xs font-semibold text-[#2B211C] dark:text-[#F5EEE2] hover:bg-[#B8924A] hover:text-white transition-all duration-200"
-              >
-                <UserIcon className="w-3.5 h-3.5" />
-                <span>Sign In</span>
-              </Link>
-            )}
-
-            {/* Shopping Cart Drawer Trigger */}
             <button
+              type="button"
               onClick={openDrawer}
-              className="relative flex items-center justify-center w-11 h-11 rounded-full bg-[#2B211C] text-[#F5EEE2] hover:bg-[#6A5446] dark:bg-[#B8924A] dark:text-[#2B211C] transition-all shadow-md active:scale-95"
-              aria-label="Shopping Cart"
+              className={iconBtn}
+              aria-label={`Cart${totalItemsCount ? `, ${totalItemsCount} items` : ''}`}
             >
-              <ShoppingBag className="w-5 h-5" />
-              {totalItemsCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#B8924A] text-white dark:bg-[#2B211C] dark:text-[#F5EEE2] text-xs font-bold flex items-center justify-center animate-bounce shadow">
-                  {totalItemsCount}
-                </span>
-              )}
+              <ShoppingBag {...ICON} />
+              {totalItemsCount > 0 && <span className={badge}>{totalItemsCount}</span>}
             </button>
           </div>
         </div>
 
-        {/* Expandable Search Overlay */}
+        {/* Row 2: mega menu (desktop) */}
+        <nav
+          ref={navRef}
+          aria-label="Main"
+          className="hidden lg:block relative"
+          onMouseLeave={hoverClose}
+          onClick={(e) => (e.target as HTMLElement).closest('a') && setOpenMenu(null)}
+        >
+          <ul className="flex flex-wrap items-center justify-center">
+            {NAV_ITEMS.map((item, i) => {
+              const type = menuType(item);
+              const open = openMenu === i;
+              const active = isActive(pathname, item.href);
+              return (
+                <li
+                  key={item.label}
+                  // Dropdowns anchor to their item; mega panels anchor to the whole nav row (no `relative` here).
+                  className={cn('flex items-center', type === 'dropdown' && 'relative')}
+                  onMouseEnter={() => hoverOpen(type ? i : null)}
+                >
+                  <span className="relative flex items-center">
+                    <Link
+                      href={item.href}
+                      aria-current={active ? 'page' : undefined}
+                      onClick={(e) => {
+                        // Touch screens: first tap opens the menu, the "View all" link inside navigates.
+                        if (touchOnly && type && !open) {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setOpenMenu(i);
+                        }
+                      }}
+                      className={cn(
+                        'relative block whitespace-nowrap px-4 py-4 xl:px-6 xl:py-[18px] text-[14px] xl:text-[15px] font-normal uppercase leading-none',
+                        'tracking-[0.22em] xl:tracking-[0.3em] text-rt-text',
+                        // Underline bar under the text only (the right inset skips the trailing letter-spacing).
+                        "after:content-[''] after:absolute after:bottom-1.5 after:h-[2px] after:bg-current after:origin-left",
+                        'after:left-4 after:right-[calc(1rem+0.22em)] xl:after:left-6 xl:after:right-[calc(1.5rem+0.3em)]',
+                        'after:transition-transform after:duration-200 after:ease-out motion-reduce:after:transition-none',
+                        active || open
+                          ? 'after:scale-x-100'
+                          : 'after:scale-x-0 hover:after:scale-x-100 focus-visible:after:scale-x-100'
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                    {type && (
+                      // Keyboard toggle: invisible until focused, so the row reads like the reference design.
+                      <button
+                        type="button"
+                        data-menu-toggle={i}
+                        onClick={() => setOpenMenu(open ? null : i)}
+                        aria-expanded={open}
+                        aria-controls={`menu-${i}`}
+                        aria-label={`${item.label} menu`}
+                        className="absolute right-0 top-1/2 -translate-y-1/2 grid place-items-center w-5 h-5 opacity-0 pointer-events-none focus-visible:opacity-100 focus-visible:pointer-events-auto text-rt-text"
+                      >
+                        <ChevronDown className={cn('w-3 h-3 transition-transform', open && 'rotate-180')} />
+                      </button>
+                    )}
+                  </span>
+                  {/* Panels sit inside their item so Tab moves from the toggle straight into the open menu. */}
+                  {type === 'dropdown' && (
+                    <DropdownPanel
+                      id={`menu-${i}`}
+                      item={item}
+                      open={open}
+                      showViewAll={touchOnly}
+                      onEnter={keepOpen}
+                    />
+                  )}
+                  {type === 'mega' && (
+                    <MegaPanel id={`menu-${i}`} item={item} open={open} showViewAll={touchOnly} onEnter={keepOpen} />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        {/* Search panel */}
         {searchOpen && (
-          <div className="border-t border-[#B8924A]/20 bg-[#FAF7F2] dark:bg-[#1B1512] py-3 px-4 shadow-inner animate-in fade-in slide-in-from-top-1 duration-200">
-            <div className="max-w-3xl mx-auto flex items-center gap-3">
-              <form onSubmit={handleSearchSubmit} className="flex-1 relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B8924A]" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search pure silk sarees, Chettinad cotton, temple jewellery, bridal wear..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-full border border-[#B8924A]/40 bg-white/80 dark:bg-[#2B211C] text-sm focus:outline-none focus:ring-2 focus:ring-[#B8924A]"
-                  autoFocus
-                />
-              </form>
-              <button
-                onClick={() => setSearchOpen(false)}
-                className="p-2 text-[#6A5446] dark:text-[#E8D5C8] hover:text-[#2B211C] dark:hover:text-white"
-                aria-label="Close search"
-              >
+          <div className="border-t border-line bg-white dark:bg-rt-bg">
+            <form onSubmit={handleSearchSubmit} className="retail-container flex items-center gap-3 py-4" role="search">
+              <label htmlFor="site-search" className="sr-only">
+                Search the store
+              </label>
+              <Search className="w-5 h-5 text-rt-text/60 shrink-0" aria-hidden />
+              <input
+                id="site-search"
+                autoFocus
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search sarees, silk, colour…"
+                className="flex-1 bg-transparent py-2 text-base text-rt-text placeholder:text-rt-text/50 focus:outline-none"
+              />
+              <button type="submit" className="btn-solid !py-2.5">
+                Search
+              </button>
+              <button type="button" onClick={() => setSearchOpen(false)} className={iconBtn} aria-label="Close search">
                 <X className="w-5 h-5" />
               </button>
-            </div>
+            </form>
           </div>
         )}
       </header>
 
-      {/* Mobile Drawer Navigation Menu */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
-            onClick={() => setMobileMenuOpen(false)}
-          />
+      {/* Mobile / tablet drawer (<1024px). Always mounted so it can slide in and out. */}
+      <div
+        className={cn(
+          'fixed inset-0 z-modal lg:hidden flex transition-[visibility] duration-300 motion-reduce:transition-none',
+          mobileMenuOpen ? 'visible' : 'invisible pointer-events-none'
+        )}
+      >
+        <div
+          className={cn(
+            'absolute inset-0 bg-black/50 transition-opacity duration-300 motion-reduce:transition-none',
+            mobileMenuOpen ? 'opacity-100' : 'opacity-0'
+          )}
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden
+        />
+        <div
+          ref={drawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+          className={cn(
+            'relative flex h-full w-[86%] max-w-sm flex-col overflow-y-auto overscroll-contain bg-white dark:bg-rt-bg',
+            'transition-transform duration-300 ease-out-expo motion-reduce:transition-none',
+            mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+          )}
+          onClick={(e) => (e.target as HTMLElement).closest('a[href^="/"]') && setMobileMenuOpen(false)}
+        >
+          <div className="flex items-center justify-between border-b border-line pl-5 pr-3 py-3">
+            <span className="font-serif text-lg font-bold tracking-[0.2em] text-rt-text">DHIGAA</span>
+            <button type="button" onClick={() => setMobileMenuOpen(false)} className={iconBtn} aria-label="Close menu">
+              <X {...ICON} />
+            </button>
+          </div>
 
-          {/* Drawer Body */}
-          <div className="relative w-4/5 max-w-sm bg-[#FAF7F2] dark:bg-[#1B1512] h-full shadow-2xl flex flex-col z-10 overflow-y-auto p-6 border-r border-[#B8924A]/30">
-            <div className="flex items-center justify-between pb-4 border-b border-[#B8924A]/20">
-              <div className="flex items-center gap-2">
-                <div className="w-9 h-9 relative rounded-full overflow-hidden border border-[#B8924A]">
-                  <Image src="/assets/logo.png" alt="Dhigaa Logo" fill className="object-cover" />
-                </div>
-                <div className="font-serif font-bold text-lg text-[#2B211C] dark:text-[#F5EEE2]">
-                  DHIGAA Fashions
-                </div>
-              </div>
-              <button
-                onClick={() => setMobileMenuOpen(false)}
-                className="p-2 text-[#2B211C] dark:text-[#F5EEE2] hover:text-[#B8924A]"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-
-            <nav className="flex flex-col space-y-4 py-6 text-sm font-medium">
-              <Link
-                href="/shop"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2 text-[#2B211C] dark:text-[#F5EEE2] border-b border-gray-100 dark:border-gray-800"
-              >
-                All Creations
-              </Link>
-              <Link
-                href="/collections/sarees"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2 text-[#2B211C] dark:text-[#F5EEE2] border-b border-gray-100 dark:border-gray-800"
-              >
-                Kanchipuram & Chettinad Sarees
-              </Link>
-              <Link
-                href="/collections/bridal-wear"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2 text-[#2B211C] dark:text-[#F5EEE2] border-b border-gray-100 dark:border-gray-800 flex justify-between items-center"
-              >
-                <span>Bridal Trousseau</span>
-                <span className="text-[10px] bg-[#B8924A] text-white px-2 py-0.5 rounded-full">Heirloom</span>
-              </Link>
-              <Link
-                href="/collections/salwar-suits"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2 text-[#2B211C] dark:text-[#F5EEE2] border-b border-gray-100 dark:border-gray-800"
-              >
-                Salwar Sets & Anarkalis
-              </Link>
-              <Link
-                href="/collections/kurtis"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2 text-[#2B211C] dark:text-[#F5EEE2] border-b border-gray-100 dark:border-gray-800"
-              >
-                Kurtis & Tunics
-              </Link>
-              <Link
-                href="/collections/kids-pattu-pavadai"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2 text-[#2B211C] dark:text-[#F5EEE2] border-b border-gray-100 dark:border-gray-800"
-              >
-                Kids Pattu Pavadai
-              </Link>
-
-              <div className="pt-2 text-xs uppercase tracking-widest text-[#B8924A] font-semibold">
-                Bespoke Services
-              </div>
-              <Link
-                href="/custom-stitching"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 py-1.5 text-xs text-[#2B211C] dark:text-[#F5EEE2]"
-              >
-                <Scissors className="w-4 h-4 text-[#B8924A]" />
-                <span>Custom Blouse Stitching</span>
-              </Link>
-              <Link
-                href="/bridal-booking"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 py-1.5 text-xs text-[#2B211C] dark:text-[#F5EEE2]"
-              >
-                <Sparkles className="w-4 h-4 text-[#B8924A]" />
-                <span>Book Bridal Consultation</span>
-              </Link>
-              <Link
-                href="/live-video-shopping"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 py-1.5 text-xs text-[#2B211C] dark:text-[#F5EEE2]"
-              >
-                <Video className="w-4 h-4 text-[#B8924A]" />
-                <span>Live Video Call Shopping</span>
-              </Link>
-              <Link
-                href="/home-trial"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 py-1.5 text-xs text-[#2B211C] dark:text-[#F5EEE2]"
-              >
-                <MapPin className="w-4 h-4 text-[#B8924A]" />
-                <span>Erode Doorstep Home Trial</span>
-              </Link>
-              <Link
-                href="/visit-store"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 py-1.5 text-xs text-[#2B211C] dark:text-[#F5EEE2]"
-              >
-                <MapPin className="w-4 h-4 text-[#B8924A]" />
-                <span>Visit Our Erode Atelier</span>
-              </Link>
-            </nav>
-
-            <div className="mt-auto pt-6 border-t border-[#B8924A]/20 flex flex-col gap-3">
-              {user ? (
-                <div className="flex flex-col gap-2">
-                  <div className="text-xs text-[#6A5446] dark:text-[#E8D5C8]">Signed in as {user.name}</div>
-                  <Link
-                    href={user.role === 'ADMIN' ? '/admin' : '/account'}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full text-center py-2.5 rounded-lg bg-[#2B211C] text-white dark:bg-[#B8924A] dark:text-[#2B211C] text-xs font-semibold"
-                  >
-                    {user.role === 'ADMIN' ? 'Go to Admin Suite' : 'My Orders & Account'}
+          <nav aria-label="Mobile" className="flex flex-col">
+            {NAV_ITEMS.map((item, i) => {
+              const type = menuType(item);
+              if (!type) {
+                return (
+                  <Link key={item.label} href={item.href} className={cn(drawerRow, 'border-b border-line')}>
+                    {item.label}
                   </Link>
+                );
+              }
+              const expanded = mobileExpanded === i;
+              return (
+                <div key={item.label} className="border-b border-line">
+                  <button
+                    type="button"
+                    onClick={() => setMobileExpanded(expanded ? null : i)}
+                    aria-expanded={expanded}
+                    aria-controls={`m-menu-${i}`}
+                    className={drawerRow}
+                  >
+                    {item.label}
+                    <ChevronDown
+                      strokeWidth={1.5}
+                      className={cn('w-4 h-4 transition-transform duration-200', expanded && 'rotate-180')}
+                    />
+                  </button>
+                  <Collapse id={`m-menu-${i}`} open={expanded}>
+                    <div className="pb-3">
+                      <Link href={item.href} className={cn(drawerLink, 'font-medium underline underline-offset-4')}>
+                        View all {item.label.toLowerCase()}
+                      </Link>
+                      {type === 'dropdown'
+                        ? flattenLinks(item).map((l) => (
+                            <Link key={l.href + l.label} href={l.href} className={drawerLink}>
+                              {l.label}
+                            </Link>
+                          ))
+                        : item.groups!.map((g, gi) => {
+                            if (!g.links?.length) {
+                              return (
+                                <Link key={g.title} href={g.href ?? item.href} className={drawerGroup}>
+                                  {g.title}
+                                </Link>
+                              );
+                            }
+                            const key = `${i}-${gi}`;
+                            const groupOpen = mobileGroup === key;
+                            return (
+                              <div key={g.title}>
+                                <button
+                                  type="button"
+                                  onClick={() => setMobileGroup(groupOpen ? null : key)}
+                                  aria-expanded={groupOpen}
+                                  aria-controls={`m-group-${key}`}
+                                  className={cn(drawerGroup, 'w-full justify-between')}
+                                >
+                                  {g.title}
+                                  <ChevronDown
+                                    strokeWidth={1.5}
+                                    className={cn(
+                                      'w-3.5 h-3.5 transition-transform duration-200',
+                                      groupOpen && 'rotate-180'
+                                    )}
+                                  />
+                                </button>
+                                <Collapse id={`m-group-${key}`} open={groupOpen}>
+                                  <div className="pb-2">
+                                    {g.href && (
+                                      <Link href={g.href} className={cn(drawerLink, 'pl-11')}>
+                                        View all
+                                      </Link>
+                                    )}
+                                    {g.links.map((l) => (
+                                      <Link key={l.href + l.label} href={l.href} className={cn(drawerLink, 'pl-11')}>
+                                        {l.label}
+                                      </Link>
+                                    ))}
+                                  </div>
+                                </Collapse>
+                              </div>
+                            );
+                          })}
+                    </div>
+                  </Collapse>
                 </div>
-              ) : (
-                <Link
-                  href="/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2.5 rounded-lg bg-[#2B211C] text-white dark:bg-[#B8924A] dark:text-[#2B211C] text-xs font-semibold"
-                >
-                  Sign In / Create Account
-                </Link>
-              )}
+              );
+            })}
+          </nav>
 
+          <div className="mt-auto flex flex-col gap-3 px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+            <Link href={accountHref} className="btn-solid">
+              <UserIcon className="w-4 h-4" />
+              {user ? (user.role === 'ADMIN' ? 'Admin' : 'My account') : 'Log in'}
+            </Link>
+            <button type="button" onClick={toggleDarkMode} className="btn-outline">
+              {theme.isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {theme.isDarkMode ? 'Light theme' : 'Dark theme'}
+            </button>
+            <div className="flex items-center gap-2 pt-1 text-rt-text/70">
               <a
-                href="https://wa.me/919092806555"
+                href={whatsappUrl(storeSettings)}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center justify-center gap-2 py-2 rounded-lg border border-[#B8924A] text-[#B8924A] text-xs font-medium"
+                aria-label="WhatsApp"
+                className="grid place-items-center w-11 h-11 hover:text-rt-muted"
               >
-                <span>WhatsApp: +91 9092806555</span>
+                <MessageCircle className="w-5 h-5" />
               </a>
+              {socialLinks.map((s) => (
+                <a
+                  key={s.href}
+                  href={s.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={s.label}
+                  className="grid place-items-center w-11 h-11 hover:text-rt-muted"
+                >
+                  <Instagram className="w-5 h-5" />
+                </a>
+              ))}
             </div>
           </div>
         </div>
-      )}
+      </div>
     </>
   );
 }
 
+/* ---------- Mobile drawer styles (Jost, spaced uppercase, ≥44px tap targets) ---------- */
+const drawerRow =
+  'flex w-full min-h-[52px] items-center justify-between px-5 text-[14px] font-normal uppercase tracking-[0.2em] text-rt-text';
+const drawerGroup =
+  'flex min-h-[44px] items-center pl-8 pr-5 text-[12px] font-normal uppercase tracking-[0.24em] text-rt-text';
+const drawerLink =
+  'flex min-h-[44px] items-center pl-8 pr-5 text-[15px] tracking-[0.02em] text-rt-text/80 hover:text-rt-text';
+
+/** Smooth height animation for the drawer accordions; collapsed content is hidden from Tab and screen readers. */
+function Collapse({ id, open, children }: { id: string; open: boolean; children: React.ReactNode }) {
+  return (
+    <div
+      id={id}
+      className={cn(
+        'grid transition-[grid-template-rows,visibility] duration-300 ease-out motion-reduce:transition-none',
+        open ? 'visible grid-rows-[1fr]' : 'invisible grid-rows-[0fr]'
+      )}
+    >
+      <div className="overflow-hidden">{children}</div>
+    </div>
+  );
+}
+
+/** A single-group menu's links (link-only headings count as links). */
+function flattenLinks(item: NavItem): NavLink[] {
+  return (item.groups ?? []).flatMap((g) =>
+    g.links?.length ? g.links : g.href ? [{ label: g.title, href: g.href }] : []
+  );
+}
+
+interface PanelProps {
+  id: string;
+  item: NavItem;
+  open: boolean;
+  /** Touch screens: show a "View all" link, since the top tap only opened the menu. */
+  showViewAll: boolean;
+  onEnter: () => void;
+}
+
+const viewAllCls =
+  'inline-block text-[12px] xl:text-[13px] uppercase tracking-[0.24em] text-rt-text underline underline-offset-4 hover:text-rt-muted';
+
+/** Small white box under its menu item (the reference design's "FABRIC → Cotton" style). */
+function DropdownPanel({ id, item, open, showViewAll, onEnter }: PanelProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
+
+  // Keep the box inside the viewport for items near the right edge.
+  useEffect(() => {
+    if (!open) return;
+    const measure = () => {
+      const el = ref.current;
+      if (!el) return;
+      const right = el.getBoundingClientRect().right - shift;
+      const limit = document.documentElement.clientWidth - 16;
+      setShift(right > limit ? limit - right : 0);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  return (
+    <div
+      id={id}
+      ref={ref}
+      onMouseEnter={onEnter}
+      style={shift ? { marginLeft: shift } : undefined}
+      className={cn(
+        'absolute top-full left-0 lg:-left-2 xl:left-0 z-10 min-w-[220px] bg-white dark:bg-rt-bg px-6 py-4',
+        'shadow-[0_12px_24px_-8px_rgba(0,0,0,0.14),0_0_0_1px_rgba(0,0,0,0.03)]',
+        panelMotion(open)
+      )}
+    >
+      {showViewAll && (
+        <Link href={item.href} className={cn(viewAllCls, 'mb-2')}>
+          View all
+        </Link>
+      )}
+      <ul>
+        {flattenLinks(item).map((l) => (
+          <li key={l.href + l.label}>
+            <Link
+              href={l.href}
+              className="block whitespace-nowrap text-[15px] xl:text-[16px] tracking-[0.03em] leading-[2.1] text-rt-text hover:text-rt-muted transition-colors"
+            >
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Full-width, four-column text mega menu (the reference design's "CLOTHING" style). */
+function MegaPanel({ id, item, open, showViewAll, onEnter }: PanelProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [maxHeight, setMaxHeight] = useState<number>();
+  const columns = megaColumns(item.groups ?? []);
+
+  // Short laptop screens: cap the panel at the space left below the header so it scrolls instead of being cut off.
+  useEffect(() => {
+    if (!open) return;
+    const measure = () => {
+      const el = ref.current;
+      if (el) setMaxHeight(Math.max(240, window.innerHeight - el.getBoundingClientRect().top));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [open]);
+
+  const headingCls =
+    'block text-[13px] xl:text-[14px] font-normal uppercase tracking-[0.24em] xl:tracking-[0.3em] leading-[1.9] text-rt-text';
+
+  return (
+    <div
+      id={id}
+      ref={ref}
+      onMouseEnter={onEnter}
+      style={{ maxHeight }}
+      className={cn(
+        'absolute inset-x-0 top-full overflow-y-auto overscroll-contain bg-white dark:bg-rt-bg',
+        'shadow-[0_24px_32px_-24px_rgba(0,0,0,0.22)]',
+        panelMotion(open)
+      )}
+    >
+      <div className="retail-container pt-8 pb-10 xl:pt-10 xl:pb-12">
+        {showViewAll && (
+          <Link href={item.href} className={cn(viewAllCls, 'mb-7')}>
+            View all {item.label}
+          </Link>
+        )}
+        <div className="grid grid-cols-4 gap-x-7 xl:gap-x-10 gap-y-10">
+          {columns.map((col, ci) => (
+            <div key={ci} className="min-w-0 space-y-8 xl:space-y-9">
+              {col.map((g) => (
+                <div key={g.title}>
+                  {g.href ? (
+                    <Link href={g.href} className={cn(headingCls, 'hover:text-rt-muted transition-colors')}>
+                      {g.title}
+                    </Link>
+                  ) : (
+                    <p className={headingCls}>{g.title}</p>
+                  )}
+                  {g.links?.length ? (
+                    <ul className="mt-4 xl:mt-5 space-y-2.5 xl:space-y-3">
+                      {g.links.map((l) => (
+                        <li key={l.href + l.label}>
+                          <Link
+                            href={l.href}
+                            className="text-[15px] xl:text-[16px] tracking-[0.03em] leading-[1.75] text-rt-text hover:text-rt-muted transition-colors"
+                          >
+                            {l.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

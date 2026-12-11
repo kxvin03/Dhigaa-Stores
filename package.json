@@ -9,9 +9,13 @@
     "lint": "next lint",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
-    "prisma:seed": "node prisma/seed.js"
+    "prisma:seed": "node prisma/seed.js",
+    "db:upgrade-admin": "node prisma/upgrade-admin-console.js",
+    "admin:reset-password": "node scripts/reset-admin-password.js",
+    "check:links": "node scripts/check-links.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@prisma/client": "^5.16.1",
     "@react-three/drei": "^9.106.0",
     "@react-three/fiber": "^8.16.8",
@@ -19,18 +23,17 @@
     "canvas-confetti": "^1.9.3",
     "clsx": "^2.1.1",
     "framer-motion": "^11.2.10",
-    "gsap": "^3.12.5",
     "jsonwebtoken": "^9.0.2",
     "jspdf": "^2.5.1",
-    "lenis": "^1.1.18",
     "lucide-react": "^0.395.0",
-    "next": "14.2.4",
+    "next": "^14.2.35",
     "papaparse": "^5.4.1",
     "razorpay": "^2.9.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "tailwind-merge": "^2.3.0",
-    "three": "^0.165.0"
+    "three": "^0.165.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -48,4 +51,3 @@
     "typescript": "^5.4.5"
   }
 }
-

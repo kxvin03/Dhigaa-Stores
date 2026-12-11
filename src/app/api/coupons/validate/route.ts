@@ -1,47 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { rateLimit } from '@/lib/rateLimit';
+import { evaluateCoupon } from '@/lib/coupons';
 
 export async function POST(req: NextRequest) {
+  // Stops coupon-code guessing: 20 tries per 10 minutes per IP.
+  const limited = await rateLimit(req, 'coupon-validate', { limit: 20, windowSec: 600, message: 'Too many coupon attempts. Please wait a few minutes.' });
+  if (limited) return limited;
+
   try {
-    const { code, cartAmount } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const code = typeof body?.code === 'string' ? body.code.trim().toUpperCase() : '';
+    const cartAmount = Number(body?.cartAmount);
 
     if (!code) {
       return NextResponse.json({ error: 'Please enter a coupon code' }, { status: 400 });
     }
 
-    const coupon = await prisma.coupon.findUnique({
-      where: { code: code.trim().toUpperCase() },
-    });
-
-    if (!coupon || !coupon.isActive) {
-      return NextResponse.json({ error: 'Invalid or expired coupon code' }, { status: 400 });
-    }
-
-    if (cartAmount < coupon.minOrderAmount) {
-      return NextResponse.json(
-        { error: `This code requires a minimum order of ₹${coupon.minOrderAmount.toLocaleString('en-IN')}` },
-        { status: 400 }
-      );
-    }
-
-    let discount = 0;
-    if (coupon.discountType === 'PERCENTAGE') {
-      discount = (cartAmount * coupon.value) / 100;
-      if (coupon.maxDiscount && discount > coupon.maxDiscount) {
-        discount = coupon.maxDiscount;
-      }
-    } else {
-      discount = coupon.value;
+    const coupon = await prisma.coupon.findUnique({ where: { code } });
+    const result = evaluateCoupon(coupon, cartAmount);
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
     return NextResponse.json({
       valid: true,
-      code: coupon.code,
-      discount: Math.round(discount),
-      message: `Coupon ${coupon.code} applied successfully!`,
+      code: coupon!.code,
+      discount: result.discount,
+      message: `Coupon ${coupon!.code} applied successfully!`,
     });
-  } catch (error: any) {
+  } catch (error) {
+    console.error('Coupon validate error:', error);
     return NextResponse.json({ error: 'Failed to validate coupon' }, { status: 500 });
   }
 }
-

@@ -1,286 +1,208 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import {
-  MapPin,
-  Phone,
-  Mail,
-  Instagram,
-  ShieldCheck,
-  Award,
-  Sparkles,
-  Truck,
-  RotateCcw,
-  Lock,
-} from 'lucide-react';
+import { MapPin, Phone, Mail, Instagram, MessageCircle } from 'lucide-react';
+import { useStoreSettings } from '@/context/StoreConfigContext';
+import { telUrl, whatsappUrl } from '@/lib/storeConfigShared';
+import { socialLinks } from '@/data/storefront';
+
+const SHOP_LINKS = [
+  { href: '/collections/sarees', label: 'Sarees' },
+  { href: '/collections/bridal-wear', label: 'Bridal' },
+  { href: '/collections/salwar-suits', label: 'Salwar suits' },
+  { href: '/collections/kurtis', label: 'Kurtis' },
+  { href: '/collections/kids-pattu-pavadai', label: 'Kids pattu pavadai' },
+  { href: '/collections/jewellery-accessories', label: 'Jewellery' },
+  { href: '/shop?sort=newest', label: 'New arrivals' },
+  { href: '/shop?sale=1', label: 'Sale' },
+];
+
+const HELP_LINKS = [
+  { href: '/track-order', label: 'Track your order' },
+  { href: '/shipping-and-returns', label: 'Shipping & returns' },
+  { href: '/faq', label: 'FAQs' },
+  { href: '/contact', label: 'Contact us' },
+  { href: '/visit-store', label: 'Visit our store' },
+  { href: '/custom-stitching', label: 'Blouse stitching' },
+  { href: '/bridal-booking', label: 'Bridal consultation' },
+];
+
+const POLICY_LINKS = [
+  { href: '/our-weavers', label: 'About us' },
+  { href: '/privacy-policy', label: 'Privacy policy' },
+  { href: '/terms', label: 'Terms of service' },
+  { href: '/shipping-and-returns', label: 'Refund policy' },
+];
+
+const PAYMENT_METHODS = ['UPI', 'Visa', 'Mastercard', 'RuPay', 'Net banking'];
 
 export default function Footer() {
-  const pathname = usePathname();
+  const settings = useStoreSettings();
+  const pathname = usePathname() || '/';
 
-  // Hide on admin routes
-  if (pathname.startsWith('/admin')) {
-    return null;
-  }
+  if (pathname.startsWith('/admin')) return null;
 
   return (
-    <footer className="bg-[#2B211C] text-[#F5EEE2] pt-16 pb-8 border-t border-[#B8924A]/30 relative overflow-hidden">
-      {/* Subtle gold glow behind footer */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-24 bg-[#B8924A]/5 blur-3xl pointer-events-none" />
+    <footer className="mt-auto border-t border-line bg-rt-bg text-rt-text">
+      <Newsletter />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Trust Badges Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pb-12 mb-12 border-b border-[#B8924A]/20">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#B8924A]/15 border border-[#B8924A]/40 flex items-center justify-center shrink-0">
-              <Award className="w-5 h-5 text-[#B8924A]" />
-            </div>
-            <div>
-              <h4 className="text-xs font-semibold tracking-wider uppercase text-white">Silk Mark Certified</h4>
-              <p className="text-[11px] text-[#E8D5C8]/70">100% Pure Natural Mulberry Silk</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#B8924A]/15 border border-[#B8924A]/40 flex items-center justify-center shrink-0">
-              <Truck className="w-5 h-5 text-[#B8924A]" />
-            </div>
-            <div>
-              <h4 className="text-xs font-semibold tracking-wider uppercase text-white">Erode Same-Day</h4>
-              <p className="text-[11px] text-[#E8D5C8]/70">Express local & pan-India courier</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#B8924A]/15 border border-[#B8924A]/40 flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5 text-[#B8924A]" />
-            </div>
-            <div>
-              <h4 className="text-xs font-semibold tracking-wider uppercase text-white">Master Artisans</h4>
-              <p className="text-[11px] text-[#E8D5C8]/70">Direct from Tamil Nadu looms</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#B8924A]/15 border border-[#B8924A]/40 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5 text-[#B8924A]" />
-            </div>
-            <div>
-              <h4 className="text-xs font-semibold tracking-wider uppercase text-white">Secure Razorpay</h4>
-              <p className="text-[11px] text-[#E8D5C8]/70">UPI, Cards, EMI & COD Available</p>
-            </div>
+      <div className="retail-container grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
+        <div>
+          <Link href="/" className="flex items-center gap-3" aria-label="Dhigaa Fashions, home">
+            <span className="relative h-12 w-12 overflow-hidden rounded-full border border-line bg-rt-soft">
+              <Image src="/assets/logo.png" alt="" fill sizes="48px" className="object-cover" />
+            </span>
+            <span className="font-serif text-2xl font-bold tracking-[0.2em] text-rt-text">DHIGAA</span>
+          </Link>
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-rt-text/70">
+            Handwoven silk and cotton sarees, bridal wear and made-to-measure blouses from our atelier in Erode, Tamil Nadu.
+          </p>
+          <ul className="mt-5 space-y-2.5 text-sm text-rt-text/80">
+            <li className="flex items-start gap-2.5">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-rt-text" aria-hidden />
+              <span>{settings.address}</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <Phone className="h-4 w-4 shrink-0 text-rt-text" aria-hidden />
+              <a href={telUrl(settings.phone)} className="hover:text-rt-muted">{settings.phone}</a>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <Mail className="h-4 w-4 shrink-0 text-rt-text" aria-hidden />
+              <a href={`mailto:${settings.email}`} className="hover:text-rt-muted">{settings.email}</a>
+            </li>
+          </ul>
+          <div className="mt-5 flex gap-3">
+            {socialLinks.map((s) => (
+              <a key={s.href} href={s.href} target="_blank" rel="noreferrer" aria-label={s.label} className="grid h-9 w-9 place-items-center rounded-full border border-line hover:border-rt-text hover:text-rt-muted">
+                <Instagram className="h-4 w-4" />
+              </a>
+            ))}
+            <a href={whatsappUrl(settings)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="grid h-9 w-9 place-items-center rounded-full border border-line hover:border-rt-text hover:text-rt-muted">
+              <MessageCircle className="h-4 w-4" />
+            </a>
           </div>
         </div>
 
-        {/* Main Footer Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-[#B8924A]/20">
-          {/* Brand Info & Logo */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="relative w-14 h-14 rounded-full overflow-hidden border border-[#B8924A]/50 bg-[#F5EEE2]">
-                <Image
-                  src="/assets/logo.png"
-                  alt="Dhigaa Fashions Logo"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <div>
-                <h3 className="font-serif text-2xl font-bold tracking-wide text-white">
-                  DHIGAA <span className="font-light italic text-[#B8924A]">Fashions</span>
-                </h3>
-                <p className="text-xs text-[#B8924A] font-serif italic tracking-wide">
-                  where every thread has a story
-                </p>
-              </div>
-            </div>
+        <FooterColumn title="Shop" links={SHOP_LINKS} />
+        <FooterColumn title="Help" links={HELP_LINKS} />
+        <FooterColumn title="Information" links={POLICY_LINKS} />
+      </div>
 
-            <p className="text-xs text-[#E8D5C8]/80 leading-relaxed max-w-sm pt-1">
-              Where grace meets grandeur. Handcrafted pure Kanchipuram silks, Chettinad cottons, and bespoke bridal couture rooted in the timeless artisan heritage of Tamil Nadu.
-            </p>
-
-            <div className="pt-2 space-y-2 text-xs text-[#E8D5C8]/90">
-              <div className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-[#B8924A] shrink-0 mt-0.5" />
-                <span>Dhigaa Fashions Atelier, 128 Nethaji Road, Erode, Tamil Nadu 638001, India</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-[#B8924A] shrink-0" />
-                <a href="tel:+919092806555" className="hover:text-[#B8924A] transition-colors">
-                  +91 9092806555
-                </a>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-[#B8924A] shrink-0" />
-                <a href="mailto:dhigaafashions@gmail.com" className="hover:text-[#B8924A] transition-colors">
-                  dhigaafashions@gmail.com
-                </a>
-              </div>
-            </div>
-
-            <div className="pt-3 flex items-center gap-4">
-              <a
-                href="https://www.instagram.com/dhigaa_fashions/"
-                target="_blank"
-                rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-[#3C2F28] border border-[#B8924A]/40 flex items-center justify-center text-[#B8924A] hover:bg-[#B8924A] hover:text-white transition-all shadow"
-                aria-label="Dhigaa Instagram"
-              >
-                <Instagram className="w-4 h-4" />
-              </a>
-              <a
-                href="https://wa.me/919092806555"
-                target="_blank"
-                rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-[#3C2F28] border border-[#B8924A]/40 flex items-center justify-center text-[#B8924A] hover:bg-[#B8924A] hover:text-white transition-all shadow text-xs font-bold"
-                aria-label="Dhigaa WhatsApp"
-              >
-                WA
-              </a>
-            </div>
-          </div>
-
-          {/* Couture Collections */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-widest text-[#B8924A]">Collections</h4>
-            <ul className="space-y-2 text-xs text-[#E8D5C8]/80">
-              <li>
-                <Link href="/collections/sarees" className="hover:text-[#B8924A] transition-colors">
-                  Kanchipuram Silk Sarees
-                </Link>
+      <div className="border-t border-line">
+        <div className="retail-container flex flex-col items-center justify-between gap-4 py-6 text-xs text-rt-text/55 md:flex-row">
+          <p>
+            © {new Date().getFullYear()} {settings.storeName}. All rights reserved.
+            {settings.gstin && <span className="ml-2">GSTIN: {settings.gstin}</span>}
+          </p>
+          <ul className="flex flex-wrap justify-center gap-2" aria-label="Payment methods we accept">
+            {[...PAYMENT_METHODS, ...(settings.codEnabled ? ['COD'] : [])].map((m) => (
+              <li key={m} className="rounded border border-line px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-rt-text/75">
+                {m}
               </li>
-              <li>
-                <Link href="/collections/sarees" className="hover:text-[#B8924A] transition-colors">
-                  Chettinad Cotton Sarees
-                </Link>
-              </li>
-              <li>
-                <Link href="/collections/bridal-wear" className="hover:text-[#B8924A] transition-colors">
-                  Bridal Muhurtham Trousseau
-                </Link>
-              </li>
-              <li>
-                <Link href="/collections/salwar-suits" className="hover:text-[#B8924A] transition-colors">
-                  Chanderi Salwar Suits
-                </Link>
-              </li>
-              <li>
-                <Link href="/collections/kurtis" className="hover:text-[#B8924A] transition-colors">
-                  Handloom Kurtis
-                </Link>
-              </li>
-              <li>
-                <Link href="/collections/kids-pattu-pavadai" className="hover:text-[#B8924A] transition-colors">
-                  Kids Pattu Pavadai
-                </Link>
-              </li>
-              <li>
-                <Link href="/shop?category=jewellery" className="hover:text-[#B8924A] transition-colors">
-                  Temple Kemp Jewellery
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Bespoke Services */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-widest text-[#B8924A]">Bespoke Services</h4>
-            <ul className="space-y-2 text-xs text-[#E8D5C8]/80">
-              <li>
-                <Link href="/custom-stitching" className="hover:text-[#B8924A] transition-colors">
-                  Custom Blouse Stitching
-                </Link>
-              </li>
-              <li>
-                <Link href="/bridal-booking" className="hover:text-[#B8924A] transition-colors">
-                  VIP Bridal Styling Consult
-                </Link>
-              </li>
-              <li>
-                <Link href="/live-video-shopping" className="hover:text-[#B8924A] transition-colors">
-                  Live WhatsApp Video Shopping
-                </Link>
-              </li>
-              <li>
-                <Link href="/home-trial" className="hover:text-[#B8924A] transition-colors">
-                  Doorstep Home Trial (Erode)
-                </Link>
-              </li>
-              <li>
-                <Link href="/visit-store" className="hover:text-[#B8924A] transition-colors">
-                  Visit Flagship Atelier (Erode)
-                </Link>
-              </li>
-              <li>
-                <Link href="/gift-finder" className="hover:text-[#B8924A] transition-colors">
-                  Luxury Gift Finder
-                </Link>
-              </li>
-              <li>
-                <Link href="/our-weavers" className="hover:text-[#B8924A] transition-colors">
-                  Our Weaving Heritage
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Patrons & Policies */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-widest text-[#B8924A]">Patrons & Care</h4>
-            <ul className="space-y-2 text-xs text-[#E8D5C8]/80">
-              <li>
-                <Link href="/track-order" className="hover:text-[#B8924A] transition-colors">
-                  Track Your Shipment
-                </Link>
-              </li>
-              <li>
-                <Link href="/shipping-and-returns" className="hover:text-[#B8924A] transition-colors">
-                  Shipping & Returns
-                </Link>
-              </li>
-              <li>
-                <Link href="/faq" className="hover:text-[#B8924A] transition-colors">
-                  Frequently Asked Questions
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-[#B8924A] transition-colors">
-                  Contact Atelier
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy-policy" className="hover:text-[#B8924A] transition-colors">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/terms" className="hover:text-[#B8924A] transition-colors">
-                  Terms of Service
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/login" className="text-white/40 hover:text-[#B8924A] transition-colors flex items-center gap-1">
-                  <Lock className="w-3 h-3" />
-                  <span>Boutique Admin Suite</span>
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#E8D5C8]/60 gap-4">
-          <p>&copy; {new Date().getFullYear()} Dhigaa Fashions. All Rights Reserved. Crafted with pride in Erode, Tamil Nadu.</p>
-          <div className="flex items-center space-x-4">
-            <span className="text-[#B8924A]">GSTIN: 33AAACD1234F1Z8</span>
-            <span>&bull;</span>
-            <span>Silk Mark Registered</span>
-          </div>
+            ))}
+          </ul>
+          <Link href="/admin/login" className="text-rt-muted hover:text-rt-text">
+            Staff login
+          </Link>
         </div>
       </div>
     </footer>
   );
 }
 
+function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
+  return (
+    <div>
+      <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-rt-text">{title}</h2>
+      <ul className="mt-4 space-y-2.5 text-sm">
+        {links.map((l) => (
+          <li key={l.href + l.label}>
+            <Link href={l.href} className="text-rt-text/75 hover:text-rt-muted">
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Newsletter signup. Saved as an enquiry (subject "Newsletter signup") so it shows in Admin → Enquiries. */
+function Newsletter() {
+  const [email, setEmail] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
+  const [error, setError] = useState('');
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState('sending');
+    setError('');
+    try {
+      const res = await fetch('/api/enquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Newsletter subscriber',
+          email: email.trim(),
+          subject: 'Newsletter signup',
+          message: 'Please add me to the Dhigaa Fashions newsletter.',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'Something went wrong. Please try again.');
+      setState('done');
+      setEmail('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setState('error');
+    }
+  };
+
+  return (
+    <div className="border-b border-line">
+      <div className="retail-container flex flex-col items-center gap-5 py-12 text-center lg:flex-row lg:justify-between lg:text-left">
+        <div>
+          <h2 className="font-serif text-2xl text-rt-text">Join our newsletter</h2>
+          <p className="mt-1 text-sm text-rt-text/70">New arrivals, festive edits and offers, straight to your inbox.</p>
+        </div>
+        {state === 'done' ? (
+          <p className="text-sm font-medium text-rt-text" role="status">
+            Thank you for subscribing.
+          </p>
+        ) : (
+          <form onSubmit={submit} className="w-full max-w-md">
+            <div className="flex">
+              <label htmlFor="newsletter-email" className="sr-only">
+                Email address
+              </label>
+              <input
+                id="newsletter-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Your email address"
+                className="min-w-0 flex-1 border border-line bg-transparent px-4 py-3 text-sm text-rt-text placeholder:text-rt-muted focus:border-rt-text focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={state === 'sending'}
+                className="bg-rt-btn px-6 text-xs font-bold uppercase tracking-[0.16em] text-rt-btn-text hover:bg-rt-btn-hover disabled:opacity-60"
+              >
+                {state === 'sending' ? 'Sending…' : 'Subscribe'}
+              </button>
+            </div>
+            {state === 'error' && (
+              <p className="mt-2 text-xs text-rt-save" role="alert">
+                {error}
+              </p>
+            )}
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

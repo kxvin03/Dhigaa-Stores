@@ -1,6 +1,10 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import './globals.css';
 import { ThemeProvider } from '@/context/ThemeContext';
+import { StoreConfigProvider } from '@/context/StoreConfigContext';
+import { getStoreConfig } from '@/lib/storeConfig';
+import { themeCssText, whatsappUrl } from '@/lib/storeConfigShared';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
@@ -8,14 +12,21 @@ import Header from '@/components/storefront/Header';
 import Footer from '@/components/storefront/Footer';
 import CartDrawer from '@/components/storefront/CartDrawer';
 import WhatsAppFloatingButton from '@/components/storefront/WhatsAppFloatingButton';
-import CustomCursor from '@/components/storefront/CustomCursor';
-import AIStyleAssistant from '@/components/storefront/AIStyleAssistant';
+
+import DhigaaAssistant from '@/components/storefront/assistant/DhigaaAssistant';
+import JsonLd from '@/components/seo/JsonLd';
+import { SITE_NAME, SITE_URL } from '@/lib/seo';
+
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://dhigaafashions.com'),
-  title: 'Dhigaa Fashions — Where Grace Meets Grandeur | Luxury Sarees Erode',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'Dhigaa Fashions — Luxury Kanchipuram Silk Sarees in Erode',
+    template: '%s | Dhigaa Fashions',
+  },
   description:
-    'Dhigaa Fashions is an ultra-realistic luxury boutique rooted in Erode, Tamil Nadu. Handcrafted pure Kanchipuram silk sarees, Chettinad cottons, bespoke bridal trousseau and custom blouse stitching.',
+    'Handwoven pure Kanchipuram silk sarees, Chettinad cottons, bridal trousseau and custom blouse stitching from our boutique in Erode, Tamil Nadu. Delivered across India.',
   keywords: [
     'Dhigaa Fashions',
     'Kanchipuram silk sarees in Erode',
@@ -25,54 +36,59 @@ export const metadata: Metadata = {
     'Tamil Nadu handloom sarees',
     'custom blouse stitching Erode',
     'pattu pavadai',
-    'where every thread has a story',
   ],
+  applicationName: SITE_NAME,
   authors: [{ name: 'Dhigaa Fashions Atelier' }],
+  manifest: '/manifest.json',
   openGraph: {
     title: 'Dhigaa Fashions — Where Grace Meets Grandeur',
     description:
-      'Where every thread has a story. Authentic pure mulberry Kanchipuram silk and Chettinad cotton handlooms directly from Erode, Tamil Nadu.',
-    url: 'https://dhigaafashions.com',
-    siteName: 'Dhigaa Fashions',
-    images: [
-      {
-        url: '/assets/logo.png',
-        width: 1200,
-        height: 630,
-        alt: 'Dhigaa Fashions Boutique',
-      },
-    ],
+      'Where every thread has a story. Pure Kanchipuram silk and Chettinad cotton handlooms from Erode, Tamil Nadu.',
+    url: SITE_URL,
+    siteName: SITE_NAME,
     locale: 'en_IN',
     type: 'website',
   },
-  icons: {
-    icon: '/assets/logo.png',
-    apple: '/assets/logo.png',
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Dhigaa Fashions — Where Grace Meets Grandeur',
+    description: 'Pure Kanchipuram silk and Chettinad cotton handlooms from Erode, Tamil Nadu.',
   },
+  formatDetection: { telephone: true, email: true, address: true },
 };
 
-export default function RootLayout({
+export const viewport: Viewport = {
+  themeColor: '#2B211C',
+  width: 'device-width',
+  initialScale: 1,
+};
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Loaded per request so edits in Admin → Settings / Theme / CMS show up immediately.
+  const storeConfig = await getStoreConfig();
+  const { settings } = storeConfig;
+
   const localBusinessSchema = {
     '@context': 'https://schema.org',
-    '@type': 'LocalBusiness',
-    name: 'Dhigaa Fashions',
+    '@type': 'ClothingStore',
+    '@id': `${SITE_URL}/#store`,
+    name: settings.storeName,
     description:
       'Luxury Indian boutique offering handcrafted Kanchipuram silks, Chettinad cottons, bridal wear and bespoke tailoring.',
-    telephone: '+91 9092806555',
-    email: 'dhigaafashions@gmail.com',
-    url: 'https://dhigaafashions.com',
-    logo: 'https://dhigaafashions.com/assets/logo.png',
-    image: 'https://dhigaafashions.com/assets/logo.png',
+    telephone: settings.phone,
+    email: settings.email,
+    url: SITE_URL,
+    logo: `${SITE_URL}/assets/logo.png`,
+    image: `${SITE_URL}/assets/logo.png`,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: '128 Nethaji Road',
+      streetAddress: settings.address,
       addressLocality: 'Erode',
       addressRegion: 'Tamil Nadu',
-      postalCode: '638001',
       addressCountry: 'IN',
     },
     geo: {
@@ -99,36 +115,55 @@ export default function RootLayout({
     priceRange: '₹₹₹',
     sameAs: [
       'https://www.instagram.com/dhigaa_fashions/',
-      'https://wa.me/919092806555',
+      whatsappUrl(settings),
     ],
   };
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-type="product" data-radius="soft" data-buttons="pill" data-motion="hover" suppressHydrationWarning>
       <head>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(localBusinessSchema),
+        <style id="store-theme" dangerouslySetInnerHTML={{ __html: themeCssText(storeConfig.theme) }} />
+        <JsonLd data={localBusinessSchema} />
+        <JsonLd
+          data={{
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: settings.storeName,
+            url: SITE_URL,
+            potentialAction: {
+              '@type': 'SearchAction',
+              target: `${SITE_URL}/shop?search={search_term_string}`,
+              'query-input': 'required name=search_term_string',
+            },
           }}
         />
       </head>
-      <body className="bg-[#FAF7F2] dark:bg-[#1B1512] text-[#2B211C] dark:text-[#F5EEE2] min-h-screen flex flex-col font-sans transition-colors duration-300">
-        <ThemeProvider>
+      <body className="bg-rt-bg text-rt-text min-h-screen flex flex-col font-sans transition-colors duration-300">
+        <StoreConfigProvider config={storeConfig}>
+        <ThemeProvider initialTheme={storeConfig.theme}>
           <AuthProvider>
             <CartProvider>
               <WishlistProvider>
-                <CustomCursor />
+                {/* CustomCursor removed for the retail storefront; the component is kept in components/storefront. */}
                 <Header />
                 <main className="flex-1">{children}</main>
                 <Footer />
                 <CartDrawer />
                 <WhatsAppFloatingButton />
-                <AIStyleAssistant />
+                <DhigaaAssistant />
               </WishlistProvider>
             </CartProvider>
           </AuthProvider>
         </ThemeProvider>
+        </StoreConfigProvider>
+        {GA_ID && (
+          <>
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
+            <Script id="ga4" strategy="afterInteractive">
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${JSON.stringify(GA_ID)});`}
+            </Script>
+          </>
+        )}
       </body>
     </html>
   );

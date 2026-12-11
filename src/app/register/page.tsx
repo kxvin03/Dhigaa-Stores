@@ -42,13 +42,13 @@ export default function RegisterPage() {
   return (
     <div className="max-w-md mx-auto px-4 py-16 space-y-6">
       <div className="text-center space-y-3">
-        <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-[#B8924A] bg-[#F5EEE2] mx-auto p-1 shadow">
+        <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-secondary bg-cream mx-auto p-1 shadow">
           <Image src="/assets/logo.png" alt="Dhigaa Logo" fill className="object-cover" />
         </div>
-        <h1 className="font-serif text-2xl md:text-3xl font-bold text-[#2B211C] dark:text-[#F5EEE2]">
+        <h1 className="font-serif text-2xl md:text-3xl font-bold text-espresso dark:text-cream">
           Create Patron Account
         </h1>
-        <p className="text-xs text-[#6A5446] dark:text-[#E8D5C8]">
+        <p className="text-xs text-primary dark:text-blush">
           Enjoy 100 complimentary loyalty welcome points & personalized draping consultations.
         </p>
       </div>
@@ -59,63 +59,66 @@ export default function RegisterPage() {
         </div>
       )}
 
-      <form onSubmit={handleRegister} className="p-6 rounded-3xl glass-card border border-[#B8924A]/30 space-y-4 text-xs">
+      <form onSubmit={handleRegister} className="p-6 rounded-3xl glass-card border border-secondary/30 space-y-4 text-xs">
         <div>
-          <label className="text-[#6A5446] dark:text-[#E8D5C8] font-semibold block mb-1">Full Name</label>
+          <label className="text-primary dark:text-blush font-semibold block mb-1">Full Name</label>
           <div className="relative">
-            <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B8924A]" />
+            <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary" />
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Priya Ramachandran"
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#1E1714] border border-[#B8924A]/40 text-[#2B211C] dark:text-[#F5EEE2] focus:outline-none"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#1E1714] border border-secondary/40 text-espresso dark:text-cream focus:outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="text-[#6A5446] dark:text-[#E8D5C8] font-semibold block mb-1">Email</label>
+          <label className="text-primary dark:text-blush font-semibold block mb-1">Email</label>
           <div className="relative">
-            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B8924A]" />
+            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary" />
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="priya@example.com"
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#1E1714] border border-[#B8924A]/40 text-[#2B211C] dark:text-[#F5EEE2] focus:outline-none"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#1E1714] border border-secondary/40 text-espresso dark:text-cream focus:outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="text-[#6A5446] dark:text-[#E8D5C8] font-semibold block mb-1">WhatsApp Phone Number</label>
+          <label className="text-primary dark:text-blush font-semibold block mb-1">WhatsApp Phone Number</label>
           <div className="relative">
-            <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B8924A]" />
+            <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary" />
             <input
               type="tel"
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+91 90928 06555"
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#1E1714] border border-[#B8924A]/40 text-[#2B211C] dark:text-[#F5EEE2] focus:outline-none"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#1E1714] border border-secondary/40 text-espresso dark:text-cream focus:outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="text-[#6A5446] dark:text-[#E8D5C8] font-semibold block mb-1">Password</label>
+          <label className="text-primary dark:text-blush font-semibold block mb-1">Password</label>
           <div className="relative">
-            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B8924A]" />
+            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary" />
             <input
               type="password"
               required
+              minLength={8}
+              maxLength={72}
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#1E1714] border border-[#B8924A]/40 text-[#2B211C] dark:text-[#F5EEE2] focus:outline-none"
+              placeholder="8+ characters, with a letter and a number"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#1E1714] border border-secondary/40 text-espresso dark:text-cream focus:outline-none"
             />
           </div>
         </div>
@@ -123,15 +126,15 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 rounded-xl bg-[#2B211C] dark:bg-[#B8924A] text-white dark:text-[#1B1512] font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-[#6A5446] transition-all shadow-md active:scale-95 disabled:opacity-50"
+          className="w-full py-3 rounded-xl bg-espresso dark:bg-secondary text-white dark:text-[#1B1512] font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-primary transition-all shadow-md active:scale-95 disabled:opacity-50"
         >
           <span>{loading ? 'Creating Account...' : 'Register as Patron'}</span>
           <ArrowRight className="w-4 h-4" />
         </button>
 
-        <div className="pt-2 text-center text-xs text-[#6A5446] dark:text-[#E8D5C8]">
+        <div className="pt-2 text-center text-xs text-primary dark:text-blush">
           <span>Already registered? </span>
-          <Link href="/login" className="text-[#B8924A] font-semibold hover:underline">
+          <Link href="/login" className="text-secondary font-semibold hover:underline">
             Sign In &rarr;
           </Link>
         </div>

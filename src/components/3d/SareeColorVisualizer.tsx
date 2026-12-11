@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { Sparkles, Check, ShoppingBag, MessageCircle } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { formatINR } from '@/lib/currency';
+import { useStoreSettings } from '@/context/StoreConfigContext';
+import { whatsappUrl } from '@/lib/storeConfigShared';
 
 const bodyColors = [
   { name: 'Royal Crimson Red', hex: '#8B1E2E' },
@@ -27,6 +29,7 @@ const palluDesigns = [
 ];
 
 export default function SareeColorVisualizer() {
+  const storeSettings = useStoreSettings();
   const { addItem } = useCart();
   const [selectedColor, setSelectedColor] = useState(bodyColors[0]);
   const [selectedBorder, setSelectedBorder] = useState(borderStyles[0]);
@@ -66,14 +69,14 @@ export default function SareeColorVisualizer() {
     <section className="py-16 px-4 sm:px-6 lg:px-8 bg-[#FAF7F2] dark:bg-[#16100D] transition-colors duration-300">
       <div className="max-w-7xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-12 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#B8924A]/15 border border-[#B8924A]/30 text-xs font-semibold text-[#B8924A]">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/15 border border-secondary/30 text-xs font-semibold text-secondary">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Interactive Atelier Studio</span>
           </div>
-          <h2 className="font-serif text-3xl md:text-4xl font-bold text-[#2B211C] dark:text-[#F5EEE2]">
+          <h2 className="font-serif text-3xl md:text-4xl font-bold text-espresso dark:text-cream">
             Custom Saree & Zari Visualizer
           </h2>
-          <p className="text-xs md:text-sm text-[#6A5446] dark:text-[#E8D5C8] leading-relaxed">
+          <p className="text-xs md:text-sm text-primary dark:text-blush leading-relaxed">
             Choose your signature body silk shade, authentic temple korvai border and heirloom pallu. See your bespoke creation manifest in real time.
           </p>
         </div>
@@ -82,21 +85,21 @@ export default function SareeColorVisualizer() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Visual Saree Canvas Representation (Works on all mobile devices with 0 lag) */}
           <div className="lg:col-span-7 flex flex-col items-center">
-            <div className="relative w-full max-w-lg aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl border-2 border-[#B8924A]/40 bg-[#1E1714] p-6 flex flex-col justify-between">
+            <div className="relative w-full max-w-lg aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl border-2 border-secondary/40 bg-[#1E1714] p-6 flex flex-col justify-between">
               {/* Saree Pallu Section (Top/Side Drape) */}
               <div
-                className="w-full h-32 rounded-2xl p-4 shadow-md relative overflow-hidden flex flex-col justify-end text-white border border-[#B8924A]"
+                className="w-full h-32 rounded-2xl p-4 shadow-md relative overflow-hidden flex flex-col justify-end text-white border border-secondary"
                 style={{
                   background: `linear-gradient(135deg, #B8924A 0%, #755427 100%)`,
                 }}
               >
                 <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#FAF7F2_2px,transparent_2px)] [background-size:12px_12px]" />
                 <div className="relative z-10">
-                  <span className="text-[10px] uppercase font-bold tracking-widest text-[#F5EEE2]/90">
+                  <span className="text-[10px] uppercase font-bold tracking-widest text-cream/90">
                     Grand Pallu
                   </span>
                   <div className="font-serif text-sm font-bold">{selectedPallu.name}</div>
-                  <div className="text-[10px] text-[#F5EEE2]/80">{selectedPallu.detail}</div>
+                  <div className="text-[10px] text-cream/80">{selectedPallu.detail}</div>
                 </div>
               </div>
 
@@ -118,7 +121,7 @@ export default function SareeColorVisualizer() {
 
               {/* Saree Korvai Border (Bottom) */}
               <div
-                className="w-full h-20 rounded-2xl p-3 shadow-md relative overflow-hidden flex items-center justify-between text-[#1B1512] font-bold border border-[#B8924A]"
+                className="w-full h-20 rounded-2xl p-3 shadow-md relative overflow-hidden flex items-center justify-between text-[#1B1512] font-bold border border-secondary"
                 style={{
                   background: 'linear-gradient(90deg, #D4AF37 0%, #B8924A 50%, #997334 100%)',
                 }}
@@ -129,7 +132,7 @@ export default function SareeColorVisualizer() {
                   </div>
                   <div className="text-xs font-serif">{selectedBorder.name}</div>
                 </div>
-                <span className="text-[10px] bg-[#1B1512] text-[#F5EEE2] px-2 py-0.5 rounded-full">
+                <span className="text-[10px] bg-[#1B1512] text-cream px-2 py-0.5 rounded-full">
                   {selectedBorder.zari}
                 </span>
               </div>
@@ -140,7 +143,7 @@ export default function SareeColorVisualizer() {
           <div className="lg:col-span-5 space-y-6">
             {/* Step 1: Body Color */}
             <div className="space-y-3">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#B8924A] flex items-center gap-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-secondary flex items-center gap-1.5">
                 <span>1. Select Pure Silk Body Color:</span>
                 <span className="text-black dark:text-white capitalize font-medium">({selectedColor.name})</span>
               </label>
@@ -152,7 +155,7 @@ export default function SareeColorVisualizer() {
                     aria-label={`Select ${color.name}`}
                     className={`h-12 rounded-xl flex items-center justify-center transition-all ${
                       selectedColor.name === color.name
-                        ? 'ring-2 ring-[#B8924A] scale-105 shadow-md'
+                        ? 'ring-2 ring-secondary scale-105 shadow-md'
                         : 'hover:scale-102 opacity-85'
                     }`}
                     style={{ backgroundColor: color.hex }}
@@ -167,7 +170,7 @@ export default function SareeColorVisualizer() {
 
             {/* Step 2: Border Work */}
             <div className="space-y-3">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#B8924A]">
+              <label className="text-xs font-bold uppercase tracking-wider text-secondary">
                 2. Select Border & Zari Craftsmanship:
               </label>
               <div className="space-y-2">
@@ -177,16 +180,16 @@ export default function SareeColorVisualizer() {
                     onClick={() => setSelectedBorder(border)}
                     className={`w-full p-3 rounded-xl text-left border transition-all flex items-center justify-between text-xs ${
                       selectedBorder.name === border.name
-                        ? 'bg-[#B8924A]/20 border-[#B8924A] text-[#2B211C] dark:text-[#F5EEE2] font-semibold'
-                        : 'bg-white dark:bg-[#1E1714] border-gray-200 dark:border-gray-800 text-[#6A5446] dark:text-[#E8D5C8]'
+                        ? 'bg-secondary/20 border-secondary text-espresso dark:text-cream font-semibold'
+                        : 'bg-white dark:bg-[#1E1714] border-gray-200 dark:border-gray-800 text-primary dark:text-blush'
                     }`}
                   >
                     <div>
                       <div>{border.name}</div>
-                      <div className="text-[10px] text-[#B8924A]">{border.zari}</div>
+                      <div className="text-[10px] text-secondary">{border.zari}</div>
                     </div>
                     {border.delta > 0 && (
-                      <span className="text-[11px] font-bold text-[#B8924A]">+{formatINR(border.delta)}</span>
+                      <span className="text-[11px] font-bold text-secondary">+{formatINR(border.delta)}</span>
                     )}
                   </button>
                 ))}
@@ -195,7 +198,7 @@ export default function SareeColorVisualizer() {
 
             {/* Step 3: Pallu Motif */}
             <div className="space-y-3">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#B8924A]">
+              <label className="text-xs font-bold uppercase tracking-wider text-secondary">
                 3. Choose Heritage Pallu Brocade:
               </label>
               <div className="space-y-2">
@@ -205,22 +208,22 @@ export default function SareeColorVisualizer() {
                     onClick={() => setSelectedPallu(pallu)}
                     className={`w-full p-3 rounded-xl text-left border transition-all text-xs ${
                       selectedPallu.name === pallu.name
-                        ? 'bg-[#B8924A]/20 border-[#B8924A] text-[#2B211C] dark:text-[#F5EEE2] font-semibold'
-                        : 'bg-white dark:bg-[#1E1714] border-gray-200 dark:border-gray-800 text-[#6A5446] dark:text-[#E8D5C8]'
+                        ? 'bg-secondary/20 border-secondary text-espresso dark:text-cream font-semibold'
+                        : 'bg-white dark:bg-[#1E1714] border-gray-200 dark:border-gray-800 text-primary dark:text-blush'
                     }`}
                   >
                     <div>{pallu.name}</div>
-                    <div className="text-[10px] text-[#6A5446] dark:text-[#E8D5C8]/70">{pallu.detail}</div>
+                    <div className="text-[10px] text-primary dark:text-blush/70">{pallu.detail}</div>
                   </button>
                 ))}
               </div>
             </div>
 
             {/* Summary & Actions */}
-            <div className="p-5 rounded-2xl bg-[#F5EEE2] dark:bg-[#1E1714] border border-[#B8924A]/30 space-y-3">
+            <div className="p-5 rounded-2xl bg-cream dark:bg-[#1E1714] border border-secondary/30 space-y-3">
               <div className="flex justify-between items-baseline">
-                <span className="text-xs text-[#6A5446] dark:text-[#E8D5C8]">Bespoke Artisan Total:</span>
-                <span className="font-serif font-bold text-2xl text-[#2B211C] dark:text-[#F5EEE2]">
+                <span className="text-xs text-primary dark:text-blush">Bespoke Artisan Total:</span>
+                <span className="font-serif font-bold text-2xl text-espresso dark:text-cream">
                   {formatINR(totalPrice)}
                 </span>
               </div>
@@ -229,14 +232,14 @@ export default function SareeColorVisualizer() {
                 <button
                   onClick={handleAddToCart}
                   disabled={added}
-                  className="w-full py-3 rounded-xl bg-[#2B211C] dark:bg-[#B8924A] text-white dark:text-[#2B211C] font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-[#6A5446] transition-all shadow-md active:scale-95"
+                  className="w-full py-3 rounded-xl bg-espresso dark:bg-secondary text-white dark:text-espresso font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-primary transition-all shadow-md active:scale-95"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   <span>{added ? 'Added to Bag!' : 'Order Custom Drape'}</span>
                 </button>
 
                 <a
-                  href={`https://wa.me/919092806555?text=${whatsappText}`}
+                  href={`${whatsappUrl(storeSettings)}?text=${whatsappText}`}
                   target="_blank"
                   rel="noreferrer"
                   className="w-full py-3 rounded-xl bg-[#25D366] text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-[#20ba5a] transition-all shadow-md active:scale-95"

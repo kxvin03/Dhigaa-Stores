@@ -35,11 +35,3 @@ export function getEstimatedDeliveryByPincode(pincode: string): {
   };
 }
 
-/**
- * Generates an order number like DHI-2026-8921
- */
-export function generateOrderNumber(): string {
-  const random = Math.floor(1000 + Math.random() * 9000);
-  return `DHI-2026-${random}`;
-}
-

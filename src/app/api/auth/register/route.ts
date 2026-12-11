@@ -1,23 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { hashPassword } from '@/lib/auth';
+import { rateLimit } from '@/lib/rateLimit';
+import {
+  emailText,
+  inputErrorResponse,
+  phoneText,
+  readJsonObject,
+  reqText,
+} from '@/lib/formInput';
+import { passwordText } from '@/lib/passwordPolicy';
 
 export async function POST(req: NextRequest) {
+  // 5 sign-ups per hour per IP stops scripted account creation.
+  const limited = await rateLimit(req, 'register', {
+    limit: 5,
+    windowSec: 3600,
+    message: 'Too many sign-ups from this network. Please try again later.',
+  });
+  if (limited) return limited;
+
   try {
-    const { name, email, phone, password } = await req.json();
+    const body = await readJsonObject(req);
+    const name = reqText(body.name, 'Name', { max: 100 });
+    const email = emailText(body.email) as string;
+    const phone = phoneText(body.phone, 'Phone number', false);
+    const password = passwordText(body.password);
 
-    if (!name || !email || !password) {
-      return NextResponse.json(
-        { error: 'Name, email and password are required' },
-        { status: 400 }
-      );
-    }
-
-    const cleanEmail = email.toLowerCase().trim();
-    const existing = await prisma.user.findUnique({
-      where: { email: cleanEmail },
-    });
-
+    const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
       return NextResponse.json(
         { error: 'An account with this email already exists' },
@@ -25,14 +35,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const passwordHash = await hashPassword(password);
-
     const user = await prisma.user.create({
       data: {
         name,
-        email: cleanEmail,
+        email,
         phone,
-        passwordHash,
+        passwordHash: await hashPassword(password),
         role: 'CUSTOMER',
         loyaltyTier: 'SILVER',
         loyaltyPoints: 100, // 100 welcome bonus points
@@ -48,12 +56,9 @@ export async function POST(req: NextRequest) {
         role: user.role,
       },
     });
-  } catch (error: any) {
-    console.error('Registration error:', error);
-    return NextResponse.json(
-      { error: error.message || 'Registration failed' },
-      { status: 500 }
-    );
+  } catch (error) {
+    return inputErrorResponse(error, 'create your account', {
+      conflict: 'An account with this email already exists',
+    });
   }
 }
-

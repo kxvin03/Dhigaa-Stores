@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
+/* eslint-disable @next/next/no-img-element -- thumbnails may come from any host the admin pasted */
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Package,
   Plus,
@@ -12,46 +12,42 @@ import {
   Trash2,
   Sparkles,
   Check,
-  X,
   AlertCircle,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { formatINR } from '@/lib/currency';
+import { FALLBACK_PRODUCT_IMAGE } from '@/lib/catalog';
+import ProductEditor, { type AdminCategory } from '@/components/admin/ProductEditor';
+
+type Status = { kind: 'success' | 'error'; text: string } | null;
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<any[]>([]);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [statusMessage, setStatusMessage] = useState('');
+  // undefined = closed, null = creating a new product, object = editing that product
+  const [editing, setEditing] = useState<any | null | undefined>(undefined);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [status, setStatus] = useState<Status>(null);
 
-  // New product form
-  const [formData, setFormData] = useState({
-    name: '',
-    category: 'Sarees',
-    price: '',
-    compareAtPrice: '',
-    stock: '10',
-    fabric: 'Pure Kanchipuram Silk',
-    zariType: 'Tested Gold Zari',
-    borderType: 'Traditional Korvai Temple Border',
-    occasion: 'Bridal, Wedding, Festive',
-    color: 'Crimson Red',
-    colorHex: '#8B1E2E',
-    imageUrl: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=85',
-    description: 'Handwoven pure silk creation with traditional craftsmanship.',
-  });
+  const flash = (kind: 'success' | 'error', text: string) => {
+    setStatus({ kind, text });
+    setTimeout(() => setStatus((s) => (s?.text === text ? null : s)), 4000);
+  };
 
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/products');
-      if (res.ok) {
-        const data = await res.json();
-        setProducts(data.products || []);
-      }
-    } catch (e) {
-      console.error(e);
+      const res = await fetch('/api/admin/products', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not load products');
+      setProducts(data.products || []);
+      setCategories(data.categories || []);
+    } catch (e: any) {
+      flash('error', e.message);
     } finally {
       setLoading(false);
     }
@@ -61,52 +57,81 @@ export default function AdminProductsPage() {
     fetchProducts();
   }, []);
 
-  const handleCreateProduct = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaved = (saved: any, created: boolean) => {
+    setEditing(undefined);
+    flash('success', created ? `"${saved.name}" created` : `"${saved.name}" saved`);
+    fetchProducts(); // also refreshes categories, in case a new one was typed
+  };
+
+  const togglePublished = async (p: any) => {
+    setBusyId(p.id);
     try {
-      const res = await fetch('/api/admin/products', {
-        method: 'POST',
+      const res = await fetch(`/api/admin/products/${p.id}`, {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ isPublished: !p.isPublished }),
       });
-      if (res.ok) {
-        setStatusMessage('Product created successfully!');
-        setIsAddModalOpen(false);
-        fetchProducts();
-        setTimeout(() => setStatusMessage(''), 3000);
-      }
-    } catch (err) {
-      console.error(err);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not update visibility');
+      setProducts((prev) => prev.map((x) => (x.id === p.id ? data.product : x)));
+      flash('success', data.product.isPublished ? `"${p.name}" is now visible` : `"${p.name}" is now hidden`);
+    } catch (e: any) {
+      flash('error', e.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const deleteProduct = async (p: any) => {
+    if (!confirm(`Delete "${p.name}" permanently? This cannot be undone.\n\nTip: use Hide instead if you may sell it again.`)) return;
+    setBusyId(p.id);
+    try {
+      const res = await fetch(`/api/admin/products/${p.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not delete the product');
+      setProducts((prev) => prev.filter((x) => x.id !== p.id));
+      flash('success', `"${p.name}" deleted`);
+    } catch (e: any) {
+      flash('error', e.message);
+    } finally {
+      setBusyId(null);
     }
   };
 
   const handleBulkImportCSV = async () => {
     if (!confirm('Re-import all products from /assets/products.csv? Existing SKUs will be synchronized.')) return;
     try {
-      setStatusMessage('Syncing products from CSV...');
+      setStatus({ kind: 'success', text: 'Syncing products from CSV...' });
       const res = await fetch('/api/admin/bulk-import', { method: 'POST' });
       if (res.ok) {
         const data = await res.json();
-        setStatusMessage(`Successfully imported ${data.count} items from products.csv`);
+        flash('success', `Successfully imported ${data.count} items from products.csv`);
         fetchProducts();
-        setTimeout(() => setStatusMessage(''), 4000);
+      } else {
+        flash('error', 'CSV import failed');
       }
     } catch (e) {
       console.error(e);
+      flash('error', 'CSV import failed');
     }
   };
 
+  const categoryTabs = useMemo(() => {
+    const names = new Set<string>(categories.map((c) => c.name));
+    return ['ALL', ...Array.from(names)];
+  }, [categories]);
+
   const filteredProducts = products.filter((p) => {
+    const q = search.toLowerCase();
     const matchesSearch =
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.sku.toLowerCase().includes(search.toLowerCase()) ||
-      (p.fabric && p.fabric.toLowerCase().includes(search.toLowerCase()));
-
-    const categoryName = typeof p.category === 'object' ? p.category?.name : p.category;
-    const matchesCat = categoryFilter === 'ALL' || categoryName === categoryFilter;
-
+      p.name.toLowerCase().includes(q) ||
+      p.sku.toLowerCase().includes(q) ||
+      (p.fabric && p.fabric.toLowerCase().includes(q));
+    const matchesCat = categoryFilter === 'ALL' || p.category?.name === categoryFilter;
     return matchesSearch && matchesCat;
   });
+
+  const hiddenCount = products.filter((p) => !p.isPublished).length;
 
   return (
     <div className="space-y-6">
@@ -118,7 +143,9 @@ export default function AdminProductsPage() {
             <span>Catalogue & Inventory Management</span>
           </h2>
           <p className="text-xs text-[#E8D5C8]/80 mt-1">
-            Total {products.length} creations in catalogue &bull; Real-time variant & stock control
+            {products.length} creations in catalogue
+            {hiddenCount > 0 && <> &bull; {hiddenCount} hidden from store</>} &bull; Click a row to edit
+            everything: price, stock, photos, details
           </p>
         </div>
 
@@ -141,8 +168,9 @@ export default function AdminProductsPage() {
           </a>
 
           <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B8924A] text-[#1B1512] font-semibold text-xs hover:bg-[#997334] transition-colors shadow-gold-glow"
+            onClick={() => setEditing(null)}
+            disabled={loading}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B8924A] text-[#1B1512] font-semibold text-xs hover:bg-[#997334] transition-colors shadow-gold-glow disabled:opacity-60"
           >
             <Plus className="w-4 h-4" />
             <span>Add New Creation</span>
@@ -150,10 +178,20 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      {statusMessage && (
-        <div className="p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-500/50 text-xs text-emerald-200 flex items-center gap-2">
-          <Check className="w-4 h-4 text-emerald-400" />
-          <span>{statusMessage}</span>
+      {status && (
+        <div
+          className={`p-3.5 rounded-xl text-xs flex items-center gap-2 border ${
+            status.kind === 'success'
+              ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-200'
+              : 'bg-red-950/60 border-red-500/50 text-red-200'
+          }`}
+        >
+          {status.kind === 'success' ? (
+            <Check className="w-4 h-4 text-emerald-400" />
+          ) : (
+            <AlertCircle className="w-4 h-4 text-red-400" />
+          )}
+          <span>{status.text}</span>
         </div>
       )}
 
@@ -171,21 +209,19 @@ export default function AdminProductsPage() {
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-          {['ALL', 'Sarees', 'Bridal Wear', 'Salwar Suits', 'Kurtis', 'Kids Pattu Pavadai', 'Jewellery & Accessories'].map(
-            (cat) => (
-              <button
-                key={cat}
-                onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                  categoryFilter === cat
-                    ? 'bg-[#B8924A] text-[#1B1512]'
-                    : 'bg-[#140D0B] text-[#E8D5C8]/80 hover:text-white border border-[#B8924A]/20'
-                }`}
-              >
-                {cat}
-              </button>
-            )
-          )}
+          {categoryTabs.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setCategoryFilter(cat)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                categoryFilter === cat
+                  ? 'bg-[#B8924A] text-[#1B1512]'
+                  : 'bg-[#140D0B] text-[#E8D5C8]/80 hover:text-white border border-[#B8924A]/20'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -219,18 +255,21 @@ export default function AdminProductsPage() {
                 </tr>
               ) : (
                 filteredProducts.map((p) => {
-                  const img =
-                    p.imageUrl ||
-                    p.images?.[0]?.url ||
-                    'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=400&q=80';
-                  const catName = typeof p.category === 'object' ? p.category?.name : p.category;
+                  const img = p.images?.[0]?.url || FALLBACK_PRODUCT_IMAGE;
+                  const busy = busyId === p.id;
 
                   return (
-                    <tr key={p.id} className="hover:bg-[#251D19] transition-colors">
+                    <tr
+                      key={p.id}
+                      onClick={() => setEditing(p)}
+                      className={`cursor-pointer hover:bg-[#251D19] transition-colors ${
+                        p.isPublished ? '' : 'opacity-60'
+                      } ${busy ? 'pointer-events-none opacity-40' : ''}`}
+                    >
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="relative w-12 h-14 rounded-lg overflow-hidden shrink-0 border border-[#B8924A]/30 bg-[#140D0B]">
-                            <Image src={img} alt={p.name} fill className="object-cover" />
+                          <div className="w-12 h-14 rounded-lg overflow-hidden shrink-0 border border-[#B8924A]/30 bg-[#140D0B]">
+                            <img src={img} alt={p.name} className="w-full h-full object-cover" />
                           </div>
                           <div>
                             <div className="font-semibold text-white line-clamp-1">{p.name}</div>
@@ -238,12 +277,17 @@ export default function AdminProductsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-[#E8D5C8] font-medium">{catName}</td>
+                      <td className="py-3 px-4 text-[#E8D5C8] font-medium">{p.category?.name}</td>
                       <td className="py-3 px-4 text-[#E8D5C8]/80">
                         <div>{p.fabric}</div>
                         {p.zariType && <div className="text-[10px] text-[#B8924A]">{p.zariType}</div>}
                       </td>
-                      <td className="py-3 px-4 font-bold text-white">{formatINR(p.price)}</td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-white">{formatINR(p.price)}</div>
+                        {p.compareAtPrice > p.price && (
+                          <div className="text-[10px] text-[#E8D5C8]/50 line-through">{formatINR(p.compareAtPrice)}</div>
+                        )}
+                      </td>
                       <td className="py-3 px-4">
                         <span
                           className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -256,23 +300,56 @@ export default function AdminProductsPage() {
                         >
                           {p.stock} units
                         </span>
+                        {p.variants?.length > 0 && (
+                          <div className="text-[10px] text-[#E8D5C8]/50 mt-1">{p.variants.length} variants</div>
+                        )}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                          <span>Published</span>
-                        </span>
+                        {p.isPublished ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                            <span>Published</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-gray-400">
+                            <span className="w-1.5 h-1.5 rounded-full bg-gray-500" />
+                            <span>Hidden</span>
+                          </span>
+                        )}
                       </td>
-                      <td className="py-3 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <a
-                            href={`/products/${p.slug}`}
-                            target="_blank"
+                      <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={() => setEditing(p)}
                             className="p-1.5 rounded hover:bg-[#B8924A]/20 text-[#B8924A]"
-                            title="Preview on Store"
+                            title="Edit everything"
                           >
-                            <Sparkles className="w-3.5 h-3.5" />
-                          </a>
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => togglePublished(p)}
+                            className="p-1.5 rounded hover:bg-[#B8924A]/20 text-[#E8D5C8]"
+                            title={p.isPublished ? 'Hide from store' : 'Show on store'}
+                          >
+                            {p.isPublished ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </button>
+                          {p.isPublished && (
+                            <a
+                              href={`/products/${p.slug}`}
+                              target="_blank"
+                              className="p-1.5 rounded hover:bg-[#B8924A]/20 text-[#B8924A]"
+                              title="Preview on store"
+                            >
+                              <Sparkles className="w-3.5 h-3.5" />
+                            </a>
+                          )}
+                          <button
+                            onClick={() => deleteProduct(p)}
+                            className="p-1.5 rounded hover:bg-red-500/20 text-red-400"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -284,146 +361,15 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      {/* Add New Product Modal */}
-      {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl bg-[#1E1714] border border-[#B8924A] rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#B8924A]/30">
-              <h3 className="font-serif text-lg font-bold text-white">Add New Handloom Creation</h3>
-              <button
-                onClick={() => setIsAddModalOpen(false)}
-                className="text-gray-400 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateProduct} className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-[#E8D5C8] font-semibold block mb-1">Product Title</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. Aadya Royal Crimson Kanchipuram Silk"
-                    className="w-full px-3 py-2 rounded-lg bg-[#140D0B] border border-[#B8924A]/40 text-[#F5EEE2] focus:outline-none focus:border-[#B8924A]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[#E8D5C8] font-semibold block mb-1">Category</label>
-                  <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg bg-[#140D0B] border border-[#B8924A]/40 text-[#F5EEE2] focus:outline-none focus:border-[#B8924A]"
-                  >
-                    <option value="Sarees">Sarees</option>
-                    <option value="Bridal Wear">Bridal Wear</option>
-                    <option value="Salwar Suits">Salwar Suits</option>
-                    <option value="Kurtis">Kurtis</option>
-                    <option value="Kids Pattu Pavadai">Kids Pattu Pavadai</option>
-                    <option value="Jewellery & Accessories">Jewellery & Accessories</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-[#E8D5C8] font-semibold block mb-1">Selling Price (INR)</label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                    placeholder="18500"
-                    className="w-full px-3 py-2 rounded-lg bg-[#140D0B] border border-[#B8924A]/40 text-[#F5EEE2] focus:outline-none focus:border-[#B8924A]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[#E8D5C8] font-semibold block mb-1">Original Price (Compare At)</label>
-                  <input
-                    type="number"
-                    value={formData.compareAtPrice}
-                    onChange={(e) => setFormData({ ...formData, compareAtPrice: e.target.value })}
-                    placeholder="22000"
-                    className="w-full px-3 py-2 rounded-lg bg-[#140D0B] border border-[#B8924A]/40 text-[#F5EEE2] focus:outline-none focus:border-[#B8924A]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[#E8D5C8] font-semibold block mb-1">Fabric Details</label>
-                  <input
-                    type="text"
-                    value={formData.fabric}
-                    onChange={(e) => setFormData({ ...formData, fabric: e.target.value })}
-                    placeholder="Pure Mulberry Silk"
-                    className="w-full px-3 py-2 rounded-lg bg-[#140D0B] border border-[#B8924A]/40 text-[#F5EEE2] focus:outline-none focus:border-[#B8924A]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[#E8D5C8] font-semibold block mb-1">Zari Specification</label>
-                  <input
-                    type="text"
-                    value={formData.zariType}
-                    onChange={(e) => setFormData({ ...formData, zariType: e.target.value })}
-                    placeholder="Pure Gold Tested Zari"
-                    className="w-full px-3 py-2 rounded-lg bg-[#140D0B] border border-[#B8924A]/40 text-[#F5EEE2] focus:outline-none focus:border-[#B8924A]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[#E8D5C8] font-semibold block mb-1">Stock Quantity</label>
-                  <input
-                    type="number"
-                    value={formData.stock}
-                    onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg bg-[#140D0B] border border-[#B8924A]/40 text-[#F5EEE2] focus:outline-none focus:border-[#B8924A]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[#E8D5C8] font-semibold block mb-1">Image URL</label>
-                  <input
-                    type="url"
-                    value={formData.imageUrl}
-                    onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg bg-[#140D0B] border border-[#B8924A]/40 text-[#F5EEE2] focus:outline-none focus:border-[#B8924A]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-[#E8D5C8] font-semibold block mb-1">Artisan Description</label>
-                <textarea
-                  rows={3}
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-[#140D0B] border border-[#B8924A]/40 text-[#F5EEE2] focus:outline-none focus:border-[#B8924A]"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 rounded-lg bg-gray-800 text-gray-300 font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-lg bg-[#B8924A] text-[#140D0B] font-bold hover:bg-[#997334]"
-                >
-                  Save & Publish to Catalogue
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {editing !== undefined && (
+        <ProductEditor
+          key={editing?.id ?? 'new'}
+          product={editing}
+          categories={categories}
+          onClose={() => setEditing(undefined)}
+          onSaved={handleSaved}
+        />
       )}
     </div>
   );
 }
-

@@ -6,13 +6,9 @@ import Image from 'next/image';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, Truck, Scissors, Gift, Sparkles } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { formatINR } from '@/lib/currency';
+import { ADD_ONS } from '@/lib/addOns';
 
-const availableAddOns = [
-  { id: '1', code: 'BLOUSE_STITCH', name: 'Custom Blouse Stitching', price: 999 },
-  { id: '2', code: 'FALL_PICO', name: 'Fall & Pico Hemming', price: 150 },
-  { id: '3', code: 'PETTICOAT', name: 'Matching Cotton Petticoat', price: 450 },
-  { id: '4', code: 'GIFT_WRAP', name: 'Luxury Gift Packaging', price: 250 },
-];
+const availableAddOns = ADD_ONS;
 
 export default function CartDrawer() {
   const {
@@ -43,19 +39,19 @@ export default function CartDrawer() {
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
         <aside
           aria-label="Shopping bag drawer"
-          className="w-screen max-w-md bg-[#FAF7F2] dark:bg-[#1B1512] shadow-2xl flex flex-col border-l border-[#B8924A]/30 animate-in slide-in-from-right duration-300"
+          className="w-screen max-w-md bg-rt-bg shadow-2xl flex flex-col border-l border-line animate-in slide-in-from-right duration-300"
         >
           {/* Header */}
-          <div className="p-4 sm:p-5 border-b border-[#B8924A]/20 flex items-center justify-between bg-[#F5EEE2] dark:bg-[#2B211C]">
+          <div className="p-4 sm:p-5 border-b border-line flex items-center justify-between bg-rt-bg">
             <div className="flex items-center gap-2">
-              <ShoppingBag className="w-5 h-5 text-[#B8924A]" />
-              <h2 className="font-serif text-lg font-bold text-[#2B211C] dark:text-[#F5EEE2]">
+              <ShoppingBag className="w-5 h-5 text-rt-text" />
+              <h2 className="font-serif text-lg font-bold text-rt-text">
                 Your Shopping Bag ({items.reduce((s, i) => s + i.quantity, 0)})
               </h2>
             </div>
             <button
               onClick={closeDrawer}
-              className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#6A5446] dark:text-[#E8D5C8] transition-colors"
+              className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-rt-text/70 transition-colors"
               aria-label="Close Cart"
             >
               <X className="w-5 h-5" />
@@ -63,25 +59,25 @@ export default function CartDrawer() {
           </div>
 
           {/* Free Shipping Progress Indicator */}
-          <div className="px-5 py-3 bg-[#FAF7F2] dark:bg-[#231A16] border-b border-[#B8924A]/15">
+          <div className="px-5 py-3 bg-rt-bg border-b border-line">
             <div className="flex items-center justify-between text-xs mb-1.5">
-              <div className="flex items-center gap-1.5 font-medium text-[#2B211C] dark:text-[#F5EEE2]">
-                <Truck className="w-3.5 h-3.5 text-[#B8924A]" />
+              <div className="flex items-center gap-1.5 font-medium text-rt-text">
+                <Truck className="w-3.5 h-3.5 text-rt-text" />
                 {hasFreeShipping ? (
-                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                  <span className="text-rt-text font-semibold">
                     You unlocked Complimentary Insured Shipping!
                   </span>
                 ) : (
                   <span>
-                    Add <strong className="text-[#B8924A]">{formatINR(freeShippingRemaining)}</strong> more for Free Shipping
+                    Add <strong className="text-rt-text">{formatINR(freeShippingRemaining)}</strong> more for Free Shipping
                   </span>
                 )}
               </div>
-              <span className="text-[11px] text-[#6A5446] dark:text-[#E8D5C8] font-bold">{progressPercent}%</span>
+              <span className="text-[11px] text-rt-text/70 font-bold">{progressPercent}%</span>
             </div>
-            <div className="w-full h-1.5 bg-[#E8D5C8] dark:bg-[#3C2F28] rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-rt-soft rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#B8924A] to-[#D4AF37] transition-all duration-500 rounded-full"
+                className="h-full bg-rt-btn transition-all duration-500 rounded-full"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -91,19 +87,19 @@ export default function CartDrawer() {
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
             {items.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-4">
-                <div className="w-16 h-16 rounded-full bg-[#F5EEE2] dark:bg-[#2B211C] border border-[#B8924A]/40 flex items-center justify-center">
-                  <ShoppingBag className="w-8 h-8 text-[#B8924A]" />
+                <div className="w-16 h-16 rounded-full bg-rt-soft border border-line flex items-center justify-center">
+                  <ShoppingBag className="w-8 h-8 text-rt-text" />
                 </div>
-                <h3 className="font-serif text-lg font-bold text-[#2B211C] dark:text-[#F5EEE2]">
+                <h3 className="font-serif text-lg font-bold text-rt-text">
                   Your bag is empty
                 </h3>
-                <p className="text-xs text-[#6A5446] dark:text-[#E8D5C8] max-w-xs">
+                <p className="text-xs text-rt-text/70 max-w-xs">
                   Discover our pure Kanchipuram silk sarees and handcrafted artisanal creations.
                 </p>
                 <Link
                   href="/shop"
                   onClick={closeDrawer}
-                  className="px-6 py-2.5 rounded-full bg-[#2B211C] dark:bg-[#B8924A] text-white dark:text-[#2B211C] text-xs font-semibold hover:bg-[#6A5446] transition-colors"
+                  className="px-6 py-2.5 bg-rt-btn text-rt-btn-text text-xs font-semibold hover:bg-rt-btn-hover transition-colors"
                 >
                   Explore Sarees
                 </Link>
@@ -116,11 +112,11 @@ export default function CartDrawer() {
                 return (
                   <div
                     key={item.id}
-                    className="p-3 rounded-xl bg-white dark:bg-[#231A16] border border-[#B8924A]/25 shadow-sm space-y-3"
+                    className="p-3 bg-rt-bg border border-line space-y-3"
                   >
                     <div className="flex gap-3">
                       {/* Thumbnail */}
-                      <div className="relative w-20 h-24 rounded-lg overflow-hidden shrink-0 border border-[#B8924A]/20 bg-[#F5EEE2]">
+                      <div className="relative w-20 h-24 overflow-hidden shrink-0 border border-line bg-rt-soft">
                         <Image
                           src={item.imageUrl}
                           alt={item.name}
@@ -133,12 +129,12 @@ export default function CartDrawer() {
                       <div className="flex-1 min-w-0 flex flex-col justify-between">
                         <div>
                           <div className="flex justify-between items-start">
-                            <h4 className="font-serif text-sm font-semibold text-[#2B211C] dark:text-[#F5EEE2] line-clamp-1">
+                            <h4 className="font-serif text-sm font-semibold text-rt-text line-clamp-1">
                               {item.name}
                             </h4>
                             <button
                               onClick={() => removeItem(item.id)}
-                              className="text-gray-400 hover:text-red-500 transition-colors p-1"
+                              className="text-rt-muted hover:text-rt-text transition-colors p-1"
                               aria-label="Remove item"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -146,12 +142,12 @@ export default function CartDrawer() {
                           </div>
 
                           {item.variantTitle && (
-                            <p className="text-[11px] text-[#B8924A] font-medium mt-0.5">
+                            <p className="text-[11px] text-rt-text font-medium mt-0.5">
                               {item.variantTitle}
                             </p>
                           )}
                           {item.fabric && (
-                            <p className="text-[10px] text-[#6A5446] dark:text-[#E8D5C8]">
+                            <p className="text-[10px] text-rt-text/70">
                               {item.fabric}
                             </p>
                           )}
@@ -159,25 +155,25 @@ export default function CartDrawer() {
 
                         {/* Price & Quantity Stepper */}
                         <div className="flex items-center justify-between pt-2">
-                          <div className="text-sm font-bold text-[#2B211C] dark:text-[#F5EEE2]">
+                          <div className="text-sm font-bold text-rt-text">
                             {formatINR(itemTotal)}
                           </div>
 
-                          <div className="flex items-center border border-[#B8924A]/30 rounded-lg overflow-hidden bg-[#FAF7F2] dark:bg-[#1B1512]">
+                          <div className="flex items-center border border-line overflow-hidden bg-rt-bg">
                             <button
                               onClick={() => updateQuantity(item.id, -1)}
-                              className="p-1 hover:bg-[#B8924A]/20 text-[#2B211C] dark:text-[#F5EEE2] transition-colors"
+                              className="p-1 hover:bg-rt-soft text-rt-text transition-colors"
                               aria-label="Decrease quantity"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
-                            <span className="px-2.5 text-xs font-semibold text-[#2B211C] dark:text-[#F5EEE2]">
+                            <span className="px-2.5 text-xs font-semibold text-rt-text">
                               {item.quantity}
                             </span>
                             <button
                               onClick={() => updateQuantity(item.id, 1)}
                               disabled={item.quantity >= item.stock}
-                              className="p-1 hover:bg-[#B8924A]/20 text-[#2B211C] dark:text-[#F5EEE2] transition-colors disabled:opacity-40"
+                              className="p-1 hover:bg-rt-soft text-rt-text transition-colors disabled:opacity-40"
                               aria-label="Increase quantity"
                             >
                               <Plus className="w-3 h-3" />
@@ -188,9 +184,9 @@ export default function CartDrawer() {
                     </div>
 
                     {/* Add-ons for Sarees */}
-                    <div className="pt-2 border-t border-[#B8924A]/15">
-                      <div className="text-[11px] font-semibold text-[#6A5446] dark:text-[#E8D5C8] mb-1.5 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-[#B8924A]" />
+                    <div className="pt-2 border-t border-line">
+                      <div className="text-[11px] font-semibold text-rt-text/70 mb-1.5 flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 text-rt-text" />
                         <span>Optional Finishing & Add-ons:</span>
                       </div>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -200,14 +196,14 @@ export default function CartDrawer() {
                             <button
                               key={addon.code}
                               onClick={() => toggleAddOn(item.id, addon)}
-                              className={`text-[10px] text-left px-2 py-1.5 rounded-md border transition-all flex items-center justify-between ${
+                              className={`text-[10px] text-left px-2 py-1.5 border transition-all flex items-center justify-between ${
                                 isSelected
-                                  ? 'bg-[#B8924A]/15 border-[#B8924A] text-[#2B211C] dark:text-[#F5EEE2] font-semibold'
-                                  : 'bg-[#FAF7F2] dark:bg-[#1B1512] border-gray-200 dark:border-gray-800 text-[#6A5446] dark:text-[#E8D5C8]'
+                                  ? 'bg-rt-soft border-rt-text text-rt-text font-semibold'
+                                  : 'bg-rt-bg border-line text-rt-text/70'
                               }`}
                             >
                               <span className="truncate">{addon.name}</span>
-                              <span className="shrink-0 ml-1 font-bold text-[#B8924A]">+{formatINR(addon.price)}</span>
+                              <span className="shrink-0 ml-1 font-bold text-rt-text">+{formatINR(addon.price)}</span>
                             </button>
                           );
                         })}
@@ -221,14 +217,14 @@ export default function CartDrawer() {
 
           {/* Footer / Checkout CTA */}
           {items.length > 0 && (
-            <div className="p-4 sm:p-5 border-t border-[#B8924A]/20 bg-[#F5EEE2] dark:bg-[#231A16] space-y-3">
+            <div className="p-4 sm:p-5 border-t border-line bg-rt-soft space-y-3">
               <div className="flex justify-between items-center text-sm">
-                <span className="text-[#6A5446] dark:text-[#E8D5C8]">Subtotal</span>
-                <span className="font-serif font-bold text-lg text-[#2B211C] dark:text-[#F5EEE2]">
+                <span className="text-rt-text/70">Subtotal</span>
+                <span className="font-serif font-bold text-lg text-rt-text">
                   {formatINR(subtotal)}
                 </span>
               </div>
-              <p className="text-[11px] text-[#6A5446] dark:text-[#E8D5C8]">
+              <p className="text-[11px] text-rt-text/70">
                 Taxes (GST) & express insured shipping calculated at checkout.
               </p>
 
@@ -236,7 +232,7 @@ export default function CartDrawer() {
                 <Link
                   href="/checkout"
                   onClick={closeDrawer}
-                  className="w-full py-3 px-4 rounded-xl bg-[#2B211C] dark:bg-[#B8924A] text-white dark:text-[#2B211C] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#6A5446] transition-all shadow-md active:scale-95"
+                  className="w-full py-3.5 px-4 bg-rt-btn text-rt-btn-text text-xs uppercase tracking-[0.18em] font-semibold flex items-center justify-center gap-2 hover:bg-rt-btn-hover transition-all active:scale-95"
                 >
                   <span>Proceed to Checkout</span>
                   <ArrowRight className="w-4 h-4" />
@@ -244,7 +240,7 @@ export default function CartDrawer() {
                 <Link
                   href="/cart"
                   onClick={closeDrawer}
-                  className="w-full py-2 text-center text-xs font-semibold text-[#6A5446] dark:text-[#E8D5C8] hover:text-[#B8924A] transition-colors"
+                  className="w-full py-2 text-center text-xs font-semibold text-rt-text underline underline-offset-4 hover:text-rt-muted transition-colors"
                 >
                   View Full Cart & Pincode Delivery Options
                 </Link>

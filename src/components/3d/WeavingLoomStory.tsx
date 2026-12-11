@@ -31,20 +31,20 @@ export default function WeavingLoomStory() {
   ];
 
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-[#2B211C] text-[#F5EEE2] relative overflow-hidden">
+    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-espresso text-cream relative overflow-hidden">
       {/* Background Motifs */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-[#B8924A]/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-0 right-0 w-96 h-96 bg-secondary/5 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#B8924A]/20 border border-[#B8924A]/40 text-xs font-semibold text-[#B8924A]">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/20 border border-secondary/40 text-xs font-semibold text-secondary">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Artisan Heritage Story</span>
           </div>
           <h2 className="font-serif text-3xl md:text-5xl font-bold text-white tracking-wide">
             Where Every Thread Has a Story
           </h2>
-          <p className="text-xs md:text-sm text-[#E8D5C8]/80 leading-relaxed font-light">
+          <p className="text-xs md:text-sm text-blush/80 leading-relaxed font-light">
             Behind every Dhigaa creation is an enduring tradition of master handloom craftsmanship passed down through generations in Erode and Kanchipuram.
           </p>
         </div>
@@ -52,7 +52,7 @@ export default function WeavingLoomStory() {
         {/* Story Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           {/* Visual Loom Graphic */}
-          <div className="relative aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl border border-[#B8924A]/30 bg-[#1E1714]">
+          <div className="relative aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl border border-secondary/30 bg-[#1E1714]">
             <Image
               src="https://images.unsplash.com/photo-1610030469668-932454b66dfd?auto=format&fit=crop&w=1200&q=85"
               alt="Artisan Weaving Silk Loom"
@@ -61,13 +61,13 @@ export default function WeavingLoomStory() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
-            <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between text-xs text-[#E8D5C8]">
+            <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between text-xs text-blush">
               <div className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-[#B8924A]" />
+                <Award className="w-4 h-4 text-secondary" />
                 <span>Govt. Silk Mark Certified</span>
               </div>
               <div className="flex items-center gap-2">
-                <HeartHandshake className="w-4 h-4 text-[#B8924A]" />
+                <HeartHandshake className="w-4 h-4 text-secondary" />
                 <span>Fair-Wage Artisan Looms</span>
               </div>
             </div>
@@ -83,20 +83,20 @@ export default function WeavingLoomStory() {
                   onClick={() => setActiveStep(index)}
                   className={`p-5 rounded-2xl border cursor-pointer transition-all duration-300 ${
                     isActive
-                      ? 'bg-[#1E1714] border-[#B8924A] shadow-gold-glow'
-                      : 'bg-[#1E1714]/40 border-[#B8924A]/15 hover:border-[#B8924A]/40'
+                      ? 'bg-[#1E1714] border-secondary shadow-gold-glow'
+                      : 'bg-[#1E1714]/40 border-secondary/15 hover:border-secondary/40'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#B8924A]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-secondary">
                       {s.tag}
                     </span>
-                    <span className="w-5 h-5 rounded-full bg-[#140D0B] text-[#B8924A] text-xs font-bold flex items-center justify-center border border-[#B8924A]/30">
+                    <span className="w-5 h-5 rounded-full bg-[#140D0B] text-secondary text-xs font-bold flex items-center justify-center border border-secondary/30">
                       {index + 1}
                     </span>
                   </div>
                   <h3 className="font-serif text-base font-bold text-white">{s.title}</h3>
-                  <p className="text-xs text-[#E8D5C8]/80 mt-1.5 leading-relaxed font-light">
+                  <p className="text-xs text-blush/80 mt-1.5 leading-relaxed font-light">
                     {s.desc}
                   </p>
                 </div>

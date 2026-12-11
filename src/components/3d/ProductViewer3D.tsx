@@ -178,17 +178,17 @@ export default function ProductViewer3D({
   }, [primaryColor, isRotating]);
 
   return (
-    <div className="relative w-full h-[400px] md:h-[480px] rounded-3xl overflow-hidden glass-card border border-[#B8924A]/40 shadow-luxury flex items-center justify-center bg-gradient-to-b from-[#F5EEE2]/40 to-[#FAF7F2] dark:from-[#231A16]/50 dark:to-[#1B1512]">
+    <div className="relative w-full h-[400px] md:h-[480px] rounded-3xl overflow-hidden glass-card border border-secondary/40 shadow-luxury flex items-center justify-center bg-gradient-to-b from-cream/40 to-[#FAF7F2] dark:from-[#231A16]/50 dark:to-[#1B1512]">
       {/* 3D Canvas Mount */}
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
       {/* Control Overlay */}
       <div className="absolute top-4 left-4 flex flex-col gap-1 pointer-events-none">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-[#B8924A] bg-[#2B211C]/80 px-2.5 py-1 rounded-full border border-[#B8924A]/40 flex items-center gap-1.5 shadow">
-          <Sparkles className="w-3 h-3 text-[#B8924A]" />
+        <span className="text-[10px] font-bold uppercase tracking-widest text-secondary bg-espresso/80 px-2.5 py-1 rounded-full border border-secondary/40 flex items-center gap-1.5 shadow">
+          <Sparkles className="w-3 h-3 text-secondary" />
           <span>360&deg; Zari Drape Inspector</span>
         </span>
-        <span className="text-[10px] text-[#6A5446] dark:text-[#E8D5C8] font-medium ml-1">
+        <span className="text-[10px] text-primary dark:text-blush font-medium ml-1">
           Drag horizontally to inspect weave angles
         </span>
       </div>
@@ -196,7 +196,7 @@ export default function ProductViewer3D({
       <div className="absolute bottom-4 right-4 flex items-center gap-2">
         <button
           onClick={() => setIsRotating(!isRotating)}
-          className="px-3 py-1.5 rounded-full bg-[#2B211C]/80 dark:bg-[#B8924A] text-white dark:text-[#1B1512] text-xs font-semibold flex items-center gap-1.5 border border-[#B8924A]/40 hover:scale-105 active:scale-95 transition-all shadow"
+          className="px-3 py-1.5 rounded-full bg-espresso/80 dark:bg-secondary text-white dark:text-[#1B1512] text-xs font-semibold flex items-center gap-1.5 border border-secondary/40 hover:scale-105 active:scale-95 transition-all shadow"
         >
           <RotateCw className={`w-3.5 h-3.5 ${isRotating ? 'animate-spin' : ''}`} />
           <span>{isRotating ? 'Pause Spin' : 'Auto Rotate'}</span>

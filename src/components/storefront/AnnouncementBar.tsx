@@ -1,80 +1,70 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Sparkles, MapPin, Truck, Phone } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useStoreSettings } from '@/context/StoreConfigContext';
 
-const announcements = [
-  {
-    icon: Truck,
-    text: 'Complimentary Insured Shipping Across India on Orders Above ₹2,500',
-    link: '/shop',
-  },
-  {
-    icon: MapPin,
-    text: 'Erode Patrons: Same-Day Doorstep Express & Store Pickup Available',
-    link: '/visit-store',
-  },
-  {
-    icon: Sparkles,
-    text: 'The Royal Pongal & Wedding Muhurtham Silk Edit 2026 is Live',
-    link: '/collections/sarees',
-  },
-  {
-    icon: Phone,
-    text: 'Bespoke Tailoring & Live WhatsApp Video Shopping: +91 9092806555',
-    link: 'https://wa.me/919092806555',
-  },
-];
-
+/** Slim promo bar above the header. Messages are managed in Admin → CMS → Announcement ticker. */
 export default function AnnouncementBar() {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const { announcements } = useStoreSettings();
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = announcements.length;
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % announcements.length);
-    }, 4500);
+    if (count < 2 || paused) return;
+    const timer = setInterval(() => setIndex((i) => (i + 1) % count), 5000);
     return () => clearInterval(timer);
-  }, []);
+  }, [count, paused]);
 
-  const current = announcements[currentIndex];
-  const IconComponent = current.icon;
+  if (count === 0) return null;
+  const current = announcements[index % count];
+  const step = (d: number) => setIndex((i) => (i + d + count) % count);
+  const external = /^https?:/.test(current.link);
 
   return (
-    <aside aria-label="Boutique announcements" className="bg-[#2B211C] text-[#F5EEE2] text-xs py-2 px-4 border-b border-[#B8924A]/25 relative z-50">
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        <div className="hidden md:flex items-center gap-2 text-[#E8D5C8]/80 text-[11px] tracking-wider uppercase">
-          <MapPin className="w-3.5 h-3.5 text-[#B8924A]" />
-          <span>Erode Atelier &bull; Tamil Nadu</span>
-        </div>
+    <aside
+      aria-label="Store announcements"
+      className="bg-rt-announce text-white"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      <div className="retail-container flex h-9 items-center justify-between gap-2">
+        {count > 1 ? (
+          <button type="button" onClick={() => step(-1)} aria-label="Previous announcement" className="p-1 opacity-80 hover:opacity-100">
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+        ) : (
+          <span />
+        )}
 
-        <div className="flex-1 flex justify-center items-center">
-          <Link
-            href={current.link}
-            className="flex items-center gap-2 hover:text-[#B8924A] transition-colors duration-200 text-center font-medium"
-          >
-            <IconComponent className="w-3.5 h-3.5 text-[#B8924A] animate-pulse" />
-            <span className="tracking-wide text-xs md:text-sm">{current.text}</span>
-          </Link>
-        </div>
+        <p className="flex-1 truncate text-center text-[12px] sm:text-[13px] tracking-wide">
+          {current.link ? (
+            external ? (
+              <a href={current.link} target="_blank" rel="noreferrer" className="hover:underline underline-offset-4">
+                {current.text}
+              </a>
+            ) : (
+              <Link href={current.link} className="hover:underline underline-offset-4">
+                {current.text}
+              </Link>
+            )
+          ) : (
+            current.text
+          )}
+        </p>
 
-        <div className="hidden md:flex items-center gap-4 text-xs">
-          <Link
-            href="/track-order"
-            className="text-[#E8D5C8]/90 hover:text-[#B8924A] transition-colors"
-          >
-            Track Order
-          </Link>
-          <span className="text-[#B8924A]/40">|</span>
-          <a
-            href="tel:+919092806555"
-            className="text-[#E8D5C8]/90 hover:text-[#B8924A] transition-colors flex items-center gap-1"
-          >
-            +91 9092806555
-          </a>
-        </div>
+        {count > 1 ? (
+          <button type="button" onClick={() => step(1)} aria-label="Next announcement" className="p-1 opacity-80 hover:opacity-100">
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        ) : (
+          <span />
+        )}
       </div>
     </aside>
   );
 }
-

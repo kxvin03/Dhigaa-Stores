@@ -8,40 +8,43 @@ datasource db {
 }
 
 model User {
-  id                 String    @id @default(uuid())
-  email              String    @unique
+  id                 String   @id @default(uuid())
+  email              String   @unique
   passwordHash       String
   name               String
   phone              String?
-  role               String    @default("CUSTOMER") // CUSTOMER, ADMIN, STAFF
-  mustChangePassword Boolean   @default(false)
-  loyaltyTier        String    @default("SILVER") // SILVER, GOLD, PLATINUM
-  loyaltyPoints      Int       @default(100)
+  role               String   @default("CUSTOMER") // CUSTOMER, ADMIN, STAFF
+  mustChangePassword Boolean  @default(false)
+  loyaltyTier        String   @default("SILVER") // SILVER, GOLD, PLATINUM
+  loyaltyPoints      Int      @default(100)
   birthDate          String?
   anniversaryDate    String?
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  addresses          Address[]
-  orders             Order[]
-  reviews            Review[]
-  wishlists          Wishlist[]
-  cart               Cart?
+  addresses Address[]
+  orders    Order[]
+  reviews   Review[]
+  wishlists Wishlist[]
+  cart      Cart?
 }
 
 model Address {
-  id           String   @id @default(uuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name         String
-  phone        String
-  addressLine  String
-  locality     String?
-  city         String
-  state        String
-  pincode      String
-  isDefault    Boolean  @default(false)
-  createdAt    DateTime @default(now())
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  phone       String
+  addressLine String
+  locality    String?
+  city        String
+  state       String
+  pincode     String
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  // Indexes for common lookups and admin lists (FK columns aren't indexed automatically).
+  @@index([userId])
 }
 
 model Category {
@@ -57,75 +60,91 @@ model Category {
 }
 
 model Product {
-  id               String         @id @default(uuid())
-  name             String
-  slug             String         @unique
-  sku              String         @unique
-  categoryId       String
-  category         Category       @relation(fields: [categoryId], references: [id])
-  price            Float
-  compareAtPrice   Float?
-  costPrice        Float?
-  stock            Int            @default(10)
-  fabric           String // e.g. "Pure Kanchipuram Silk", "Chettinad Cotton", "Tussar Silk"
-  zariType         String? // e.g. "Pure Gold Zari", "Tested Silver Zari", "Antique Copper Zari"
-  borderType       String? // e.g. "Korvai Temple Border", "Contrast Rich Zari", "Contrast Pallu"
-  palluDetails     String? // e.g. "Intricate Peacock & Floral Brocade"
-  weaveType        String? // e.g. "Handloom Double Warp"
-  occasion         String? // e.g. "Bridal, Wedding, Festive, Pongal"
-  color            String // e.g. "Crimson Red", "Royal Teal", "Mustard Yellow"
-  colorHex         String? // e.g. "#8B1E2E"
-  isFeatured       Boolean        @default(false)
-  isBestSeller     Boolean        @default(false)
-  isFestivalSpecial Boolean       @default(false)
-  isPublished      Boolean        @default(true)
-  rating           Float          @default(4.9)
-  reviewCount      Int            @default(12)
-  description      String
-  careInstructions String?
-  deliveryEstimate String?        @default("Same-day in Erode, 3-5 days across India")
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  id                String   @id @default(uuid())
+  name              String
+  slug              String   @unique
+  sku               String   @unique
+  categoryId        String
+  category          Category @relation(fields: [categoryId], references: [id])
+  price             Float
+  compareAtPrice    Float?
+  costPrice         Float?
+  stock             Int      @default(10)
+  fabric            String // e.g. "Pure Kanchipuram Silk", "Chettinad Cotton", "Tussar Silk"
+  zariType          String? // e.g. "Pure Gold Zari", "Tested Silver Zari", "Antique Copper Zari"
+  borderType        String? // e.g. "Korvai Temple Border", "Contrast Rich Zari", "Contrast Pallu"
+  palluDetails      String? // e.g. "Intricate Peacock & Floral Brocade"
+  weaveType         String? // e.g. "Handloom Double Warp"
+  occasion          String? // e.g. "Bridal, Wedding, Festive, Pongal"
+  color             String // e.g. "Crimson Red", "Royal Teal", "Mustard Yellow"
+  colorHex          String? // e.g. "#8B1E2E"
+  isFeatured        Boolean  @default(false)
+  isBestSeller      Boolean  @default(false)
+  isFestivalSpecial Boolean  @default(false)
+  isPublished       Boolean  @default(true)
+  rating            Float    @default(4.9)
+  reviewCount       Int      @default(12)
+  description       String
+  careInstructions  String?
+  deliveryEstimate  String?  @default("Same-day in Erode, 3-5 days across India")
+  // Values of admin-defined parameters (ProductAttribute), as a JSON object keyed by attribute key.
+  attributesJson    String?
+  // Optional label shown on the product card (e.g. "Festive", "Limited").
+  badgeId           String?
+  badge             ProductBadge? @relation(fields: [badgeId], references: [id], onDelete: SetNull)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  images           Media[]
-  variants         Variant[]
-  reviews          Review[]
-  orderItems       OrderItem[]
-  cartItems        CartItem[]
-  wishlists        Wishlist[]
+  images     Media[]
+  homeCollectionItems HomeCollectionItem[]
+  variants   Variant[]
+  reviews    Review[]
+  orderItems OrderItem[]
+  cartItems  CartItem[]
+  wishlists  Wishlist[]
+
+  // Indexes for common lookups and admin lists (FK columns aren't indexed automatically).
+  @@index([categoryId])
+  @@index([isPublished, createdAt])
 }
 
 model Variant {
-  id           String     @id @default(uuid())
-  productId    String
-  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
-  color        String?
-  colorHex     String?
-  size         String?    // e.g. "Unstitched Saree with Blouse Piece", "Blouse 36", "Blouse 38"
-  sku          String     @unique
-  stock        Int        @default(5)
-  priceDelta   Float      @default(0.0)
-  imageUrl     String?
-  cartItems    CartItem[]
+  id         String     @id @default(uuid())
+  productId  String
+  product    Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  color      String?
+  colorHex   String?
+  size       String? // e.g. "Unstitched Saree with Blouse Piece", "Blouse 36", "Blouse 38"
+  sku        String     @unique
+  stock      Int        @default(5)
+  priceDelta Float      @default(0.0)
+  imageUrl   String?
+  cartItems  CartItem[]
+
+  // Indexes for common lookups and admin lists (FK columns aren't indexed automatically).
+  @@index([productId])
 }
 
 model Media {
-  id           String   @id @default(uuid())
+  id           String  @id @default(uuid())
   productId    String
-  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product      Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   url          String
   altText      String?
-  mediaType    String   @default("IMAGE") // IMAGE, VIDEO, MODEL3D
-  displayOrder Int      @default(0)
+  mediaType    String  @default("IMAGE") // IMAGE, VIDEO, MODEL3D
+  displayOrder Int     @default(0)
+
+  // Indexes for common lookups and admin lists (FK columns aren't indexed automatically).
+  @@index([productId, displayOrder])
 }
 
 model AddOn {
-  id          String   @id @default(uuid())
-  name        String   // "Custom Blouse Stitching", "Fall & Pico Hemming", "Matching Cotton Petticoat", "Luxury Gift Wrap"
-  code        String   @unique
+  id          String  @id @default(uuid())
+  name        String // "Custom Blouse Stitching", "Fall & Pico Hemming", "Matching Cotton Petticoat", "Luxury Gift Wrap"
+  code        String  @unique
   price       Float
   description String?
-  isActive    Boolean  @default(true)
+  isActive    Boolean @default(true)
 }
 
 model Cart {
@@ -147,112 +166,133 @@ model CartItem {
   variantId  String?
   variant    Variant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
   quantity   Int      @default(1)
-  addOnsJson String?  // JSON serialized add-on selections
+  addOnsJson String? // JSON serialized add-on selections
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+
+  // Indexes for common lookups and admin lists (FK columns aren't indexed automatically).
+  @@index([cartId])
+  @@index([productId])
 }
 
 model Order {
-  id                 String            @id @default(uuid())
-  orderNumber        String            @unique
-  userId             String?
-  user               User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
-  customerName       String
-  customerEmail      String
-  customerPhone      String
-  status             String            @default("PLACED") // PLACED, CONFIRMED, STITCHING, DISPATCHED, DELIVERED, CANCELLED, RETURNED
-  paymentStatus      String            @default("PENDING") // PENDING, PAID, FAILED, REFUNDED
-  paymentMethod      String            @default("RAZORPAY") // RAZORPAY, COD, STORE_PICKUP
-  totalAmount        Float
-  subtotal           Float
-  discountAmount     Float             @default(0.0)
-  shippingAmount     Float             @default(0.0)
-  taxGst             Float             @default(0.0)
-  couponCode         String?
-  shippingAddressJson String           // JSON of address
-  deliveryType       String            @default("STANDARD") // STANDARD, ERODE_SAMEDAY, STORE_PICKUP
-  trackingNumber     String?
-  courierPartner     String?
-  estimatedDelivery  String?
-  notes              String?
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
+  id                  String   @id @default(uuid())
+  orderNumber         String   @unique
+  userId              String?
+  user                User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName        String
+  customerEmail       String
+  customerPhone       String
+  status              String   @default("PLACED") // PLACED, CONFIRMED, STITCHING, DISPATCHED, DELIVERED, CANCELLED, RETURNED
+  paymentStatus       String   @default("PENDING") // PENDING, PAID, FAILED, REFUNDED
+  paymentMethod       String   @default("RAZORPAY") // RAZORPAY, COD, STORE_PICKUP
+  totalAmount         Float
+  subtotal            Float
+  discountAmount      Float    @default(0.0)
+  shippingAmount      Float    @default(0.0)
+  taxGst              Float    @default(0.0)
+  couponCode          String?
+  shippingAddressJson String // JSON of address
+  deliveryType        String   @default("STANDARD") // STANDARD, ERODE_SAMEDAY, STORE_PICKUP
+  trackingNumber      String?
+  courierPartner      String?
+  estimatedDelivery   String?
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
-  orderItems         OrderItem[]
-  payment            Payment?
-  stitchingRequests  StitchingRequest[]
+  orderItems        OrderItem[]
+  payment           Payment?
+  stitchingRequests StitchingRequest[]
+
+  // Indexes for common lookups and admin lists (FK columns aren't indexed automatically).
+  @@index([userId])
+  @@index([createdAt])
+  @@index([status])
+  @@index([customerEmail])
 }
 
 model OrderItem {
-  id           String   @id @default(uuid())
+  id           String  @id @default(uuid())
   orderId      String
-  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId    String
-  product      Product  @relation(fields: [productId], references: [id])
+  product      Product @relation(fields: [productId], references: [id])
   variantId    String?
   productName  String
   variantTitle String?
   price        Float
   quantity     Int
-  addOnsJson   String?  // JSON string
+  addOnsJson   String? // JSON string
   imageUrl     String?
+
+  // Indexes for common lookups and admin lists (FK columns aren't indexed automatically).
+  @@index([orderId])
+  @@index([productId])
 }
 
 model Payment {
-  id                 String   @id @default(uuid())
-  orderId            String   @unique
-  order              Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  razorpayOrderId    String?  @unique
-  razorpayPaymentId  String?  @unique
-  razorpaySignature  String?
-  amount             Float
-  status             String   @default("CREATED") // CREATED, CAPTURED, FAILED, REFUNDED
-  method             String?  // upi, card, netbanking, cod
-  refundId           String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                String   @id @default(uuid())
+  orderId           String   @unique
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  razorpayOrderId   String?  @unique
+  razorpayPaymentId String?  @unique
+  razorpaySignature String?
+  amount            Float
+  status            String   @default("CREATED") // CREATED, CAPTURED, FAILED, REFUNDED
+  method            String? // upi, card, netbanking, cod
+  refundId          String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 }
 
 model StitchingRequest {
-  id                  String   @id @default(uuid())
-  orderId             String?
-  order               Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  customerName        String
-  phone               String
-  email               String
-  garmentType         String   @default("BLOUSE") // BLOUSE, SALWAR, PATTU_PAVADAI
-  neckDesign          String?  // "Boat Neck", "Deep U", "Potli Button High Neck", etc.
-  sleeveType          String?  // "Elbow Length Maggam", "Sleeveless", "Cap Sleeve"
-  bust                Float?
-  waist               Float?
-  blouseLength        Float?
-  shoulder            Float?
-  frontNeck           Float?
-  backNeck            Float?
-  sleeveLength        Float?
-  armHole             Float?
-  notes               String?
-  referenceImageUrl   String?
-  status              String   @default("PENDING") // PENDING, MEASUREMENTS_CONFIRMED, STITCHING, READY, DISPATCHED
-  assignedTailor      String?
-  priceEstimate       Float    @default(999.0)
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  id                String   @id @default(uuid())
+  orderId           String?
+  order             Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  customerName      String
+  phone             String
+  email             String
+  garmentType       String   @default("BLOUSE") // BLOUSE, SALWAR, PATTU_PAVADAI
+  neckDesign        String? // "Boat Neck", "Deep U", "Potli Button High Neck", etc.
+  sleeveType        String? // "Elbow Length Maggam", "Sleeveless", "Cap Sleeve"
+  bust              Float?
+  waist             Float?
+  blouseLength      Float?
+  shoulder          Float?
+  frontNeck         Float?
+  backNeck          Float?
+  sleeveLength      Float?
+  armHole           Float?
+  notes             String?
+  referenceImageUrl String?
+  status            String   @default("PENDING") // PENDING, MEASUREMENTS_CONFIRMED, STITCHING, READY, DISPATCHED
+  assignedTailor    String?
+  priceEstimate     Float    @default(999.0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Indexes for common lookups and admin lists (FK columns aren't indexed automatically).
+  @@index([orderId])
+  @@index([status, createdAt])
 }
 
 model Booking {
   id        String   @id @default(uuid())
-  type      String   // BRIDAL_CONSULTATION, VIDEO_SHOPPING, ERODE_HOME_TRIAL, STORE_VISIT
+  type      String // BRIDAL_CONSULTATION, VIDEO_SHOPPING, ERODE_HOME_TRIAL, STORE_VISIT
   name      String
   phone     String
   email     String
-  date      String   // YYYY-MM-DD
-  timeSlot  String   // e.g. "11:00 AM - 12:00 PM"
+  date      String // YYYY-MM-DD
+  timeSlot  String // e.g. "11:00 AM - 12:00 PM"
   notes     String?
-  address   String?  // Required for Erode Home Trial
+  address   String? // Required for Erode Home Trial
   status    String   @default("CONFIRMED") // CONFIRMED, COMPLETED, CANCELLED
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  // Indexes for common lookups and admin lists (FK columns aren't indexed automatically).
+  @@index([status, createdAt])
 }
 
 model Coupon {
@@ -288,10 +328,13 @@ model Review {
   rating          Int      @default(5)
   title           String?
   comment         String
-  imagesJson      String?  // JSON array of customer photos
+  imagesJson      String? // JSON array of customer photos
   isVerifiedBuyer Boolean  @default(true)
   isApproved      Boolean  @default(true)
   createdAt       DateTime @default(now())
+
+  // Indexes for common lookups and admin lists (FK columns aren't indexed automatically).
+  @@index([productId])
 }
 
 model Wishlist {
@@ -327,32 +370,32 @@ model Page {
   id          String   @id @default(uuid())
   slug        String   @unique
   title       String
-  contentJson String?  // Flexible section builder JSON
+  contentJson String? // Flexible section builder JSON
   metaTitle   String?
   metaDesc    String?
   updatedAt   DateTime @updatedAt
 }
 
 model Section {
-  id           String   @id @default(uuid())
-  pageSlug     String   @default("home")
-  sectionType  String   // HERO, BANNER_STRIP, BEST_SELLERS, WEAVING_STORY, REVIEWS, INSTAGRAM
+  id           String  @id @default(uuid())
+  pageSlug     String  @default("home")
+  sectionType  String // HERO, BANNER_STRIP, BEST_SELLERS, WEAVING_STORY, REVIEWS, INSTAGRAM
   title        String
   subtitle     String?
-  contentJson  String?  // Serialized configuration
-  displayOrder Int      @default(0)
-  isActive     Boolean  @default(true)
+  contentJson  String? // Serialized configuration
+  displayOrder Int     @default(0)
+  isActive     Boolean @default(true)
 }
 
 model Banner {
-  id           String   @id @default(uuid())
+  id           String  @id @default(uuid())
   title        String
   subtitle     String?
-  badge        String?  // e.g. "Pongal Festive Special", "Bridal Edit"
+  badge        String? // e.g. "Pongal Festive Special", "Bridal Edit"
   imageUrl     String
   linkUrl      String
-  displayOrder Int      @default(0)
-  isActive     Boolean  @default(true)
+  displayOrder Int     @default(0)
+  isActive     Boolean @default(true)
 }
 
 model BlogPost {
@@ -377,6 +420,9 @@ model Enquiry {
   message   String
   status    String   @default("NEW") // NEW, CONTACTED, RESOLVED
   createdAt DateTime @default(now())
+
+  // Indexes for common lookups and admin lists (FK columns aren't indexed automatically).
+  @@index([status, createdAt])
 }
 
 model AuditLog {
@@ -390,9 +436,101 @@ model AuditLog {
 }
 
 model StoreSetting {
-  id          String @id @default(uuid())
-  key         String @unique
+  id          String  @id @default(uuid())
+  key         String  @unique
   value       String
   description String?
 }
 
+// Product photos uploaded from the admin panel. Stored in the database (not on
+// disk) so uploads survive serverless deployments; served by /api/uploads/[id].
+model UploadedFile {
+  id        String   @id @default(uuid())
+  filename  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Admin console
+// ---------------------------------------------------------------------------
+
+// Admin accounts are separate from customer accounts (User): their own table,
+// login API and session cookie. OWNER can do everything; STAFF cannot manage
+// admins, store settings or the theme.
+model AdminUser {
+  id                 String    @id @default(uuid())
+  email              String    @unique
+  name               String
+  passwordHash       String
+  role               String    @default("STAFF") // OWNER, STAFF
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+// A product parameter defined by the admin. Built-in parameters map to the
+// fixed Product columns (fabric, color, ...); the rest store their values in
+// Product.attributesJson.
+model ProductAttribute {
+  id                String   @id @default(uuid())
+  key               String   @unique
+  label             String
+  type              String   @default("TEXT") // TEXT, NUMBER, SELECT, MULTISELECT, BOOLEAN
+  optionsJson       String? // JSON string[] for SELECT / MULTISELECT
+  unit              String?
+  required          Boolean  @default(false)
+  categoryIdsJson   String? // JSON string[]; empty or null = every category
+  showOnCard        Boolean  @default(false)
+  showOnProductPage Boolean  @default(true)
+  filterable        Boolean  @default(false)
+  displayOrder      Int      @default(0)
+  isActive          Boolean  @default(true)
+  isBuiltIn         Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+// Label shown on product cards.
+model ProductBadge {
+  id           String    @id @default(uuid())
+  label        String
+  bgColor      String    @default("#8B1E2E")
+  textColor    String    @default("#FFFFFF")
+  displayOrder Int       @default(0)
+  isActive     Boolean   @default(true)
+  products     Product[]
+  createdAt    DateTime  @default(now())
+}
+
+// A homepage product row. Hand-picked products (items) come first, then
+// products matching `rule` fill the row up to maxItems. Its place and
+// visibility on the homepage live in the CMS layout as "collection:<key>".
+model HomeCollection {
+  id          String               @id @default(uuid())
+  key         String               @unique
+  title       String
+  subtitle    String?
+  rule        String               @default("MANUAL") // MANUAL, NEWEST, BESTSELLER, FEATURED, FESTIVAL, CATEGORY, ATTRIBUTE
+  ruleValue   String? // category slug, or "attrKey=value"
+  maxItems    Int                  @default(8)
+  viewAllHref String?
+  items       HomeCollectionItem[]
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+}
+
+model HomeCollectionItem {
+  collectionId String
+  collection   HomeCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  position     Int            @default(0)
+
+  @@id([collectionId, productId])
+  @@index([productId])
+}

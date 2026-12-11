@@ -23,7 +23,7 @@ const config: Config = {
         background: 'var(--color-bg)',
         foreground: 'var(--color-fg)',
         primary: {
-          DEFAULT: 'var(--color-primary, #6A5446)',
+          DEFAULT: 'rgb(var(--theme-primary) / <alpha-value>)',
           foreground: '#FFFFFF',
           50: '#F7F5F3',
           100: '#EFEBE7',
@@ -37,7 +37,7 @@ const config: Config = {
           900: '#2B211C',
         },
         secondary: {
-          DEFAULT: 'var(--color-secondary, #B8924A)',
+          DEFAULT: 'rgb(var(--theme-secondary) / <alpha-value>)',
           foreground: '#FFFFFF',
           50: '#FBF8F0',
           100: '#F5ECCF',
@@ -51,29 +51,81 @@ const config: Config = {
           900: '#3D2A18',
         },
         cream: {
-          DEFAULT: 'var(--color-cream, #F5EEE2)',
+          DEFAULT: 'rgb(var(--theme-cream) / <alpha-value>)',
           light: '#FAF6EE',
           dark: '#E8DCC9',
         },
         espresso: {
-          DEFAULT: 'var(--color-espresso, #2B211C)',
+          DEFAULT: 'rgb(var(--theme-espresso) / <alpha-value>)',
           light: '#3C2F28',
           dark: '#1C1512',
         },
         blush: {
-          DEFAULT: 'var(--color-blush, #E8D5C8)',
+          DEFAULT: 'rgb(var(--theme-blush) / <alpha-value>)',
           light: '#F3E8DF',
           dark: '#D8BCAF',
         },
         gold: {
+          DEFAULT: 'rgb(var(--theme-secondary) / <alpha-value>)',
+          bright: 'var(--gold-bright)',
           400: '#E6C687',
           500: '#B8924A',
           600: '#997334',
         },
+        surface: {
+          DEFAULT: 'var(--surface)',
+          raised: 'var(--surface-raised)',
+          sunken: 'var(--surface-sunken)',
+        },
+        ink: {
+          DEFAULT: 'var(--ink)',
+          muted: 'var(--ink-muted)',
+          soft: 'var(--ink-soft)',
+        },
+        crimson: 'var(--crimson)',
+        line: 'rgb(var(--line) / <alpha-value>)',
+        // Retail storefront palette; values in globals.css (:root and .dark).
+        rt: {
+          text: 'rgb(var(--rt-text) / <alpha-value>)',
+          price: 'rgb(var(--rt-price) / <alpha-value>)',
+          btn: 'rgb(var(--rt-btn) / <alpha-value>)',
+          'btn-hover': 'rgb(var(--rt-btn-hover) / <alpha-value>)',
+          'btn-text': 'rgb(var(--rt-btn-text) / <alpha-value>)',
+          announce: 'rgb(var(--rt-announce) / <alpha-value>)',
+          badge: 'rgb(var(--rt-badge) / <alpha-value>)',
+          save: 'rgb(var(--rt-save) / <alpha-value>)',
+          bubble: 'rgb(var(--rt-bubble) / <alpha-value>)',
+          muted: 'rgb(var(--rt-muted) / <alpha-value>)',
+          soft: 'rgb(var(--rt-soft) / <alpha-value>)',
+          bg: 'rgb(var(--rt-bg) / <alpha-value>)',
+        },
+        hairline: 'var(--hairline)',
+      },
+      maxWidth: {
+        content: 'var(--content-max)',
+      },
+      fontSize: {
+        display: ['var(--fs-display)', { lineHeight: '0.98', letterSpacing: '-0.025em' }],
+        h2: ['var(--fs-h2)', { lineHeight: '1.02', letterSpacing: '-0.02em' }],
+        eyebrow: ['var(--fs-eyebrow)', { lineHeight: '1', letterSpacing: '0.24em' }],
+      },
+      transitionTimingFunction: {
+        'out-expo': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+      transitionDuration: {
+        fast: '160ms',
+        base: '320ms',
+        slow: '600ms',
+      },
+      zIndex: {
+        header: '40',
+        overlay: '60',
+        modal: '70',
+        toast: '80',
       },
       fontFamily: {
         serif: ['var(--font-heading)', 'Playfair Display', 'Cormorant Garamond', 'Georgia', 'serif'],
-        sans: ['var(--font-body)', 'Inter', 'Poppins', 'sans-serif'],
+        sans: ['var(--font-body)', 'Jost', 'Inter', 'sans-serif'],
         script: ['var(--font-script)', 'Great Vibes', 'cursive'],
       },
       boxShadow: {
@@ -81,6 +133,9 @@ const config: Config = {
         'luxury-dark': '0 20px 50px -10px rgba(0, 0, 0, 0.5), 0 0 25px -5px rgba(184, 146, 74, 0.25)',
         'gold-glow': '0 0 25px rgba(184, 146, 74, 0.35)',
         'glass': '0 8px 32px 0 rgba(106, 84, 70, 0.12)',
+        card: 'var(--shadow-card)',
+        float: 'var(--shadow-float)',
+        gold: 'var(--shadow-gold)',
       },
       borderRadius: {
         brand: 'var(--radius, 0.75rem)',

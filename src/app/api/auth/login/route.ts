@@ -1,12 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { randomUUID } from 'crypto';
 import { prisma } from '@/lib/prisma';
-import { verifyPassword, signToken } from '@/lib/auth';
+import { verifyPassword, signToken, hashPassword } from '@/lib/auth';
+import { rateLimit } from '@/lib/rateLimit';
+
+// Compared against when the email is unknown, so "no such user" takes as long as
+// "wrong password" (no account enumeration by timing). Created once, on first use.
+let dummyHash: Promise<string> | null = null;
 
 export async function POST(req: NextRequest) {
-  try {
-    const { email, password } = await req.json();
+  // 10 attempts per 10 minutes per IP slows password guessing to a crawl.
+  const limited = await rateLimit(req, 'login', {
+    limit: 10,
+    windowSec: 600,
+    message: 'Too many sign-in attempts. Please wait 10 minutes and try again.',
+  });
+  if (limited) return limited;
 
-    if (!email || !password) {
+  try {
+    const { email, password } = await req.json().catch(() => ({}));
+
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       return NextResponse.json(
         { error: 'Email and password are required' },
         { status: 400 }
@@ -18,6 +32,8 @@ export async function POST(req: NextRequest) {
     });
 
     if (!user) {
+      dummyHash ??= hashPassword(randomUUID());
+      await verifyPassword(password, await dummyHash);
       return NextResponse.json(
         { error: 'Invalid email or password' },
         { status: 401 }
